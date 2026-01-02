@@ -3,7 +3,7 @@ Seed script to populate Firestore with sample data for testing.
 Run with: python seed_data.py
 """
 
-from database.firestore import database
+from utils.firestore import database
 from datetime import datetime
 
 # Bucharest coordinates for realistic demo data

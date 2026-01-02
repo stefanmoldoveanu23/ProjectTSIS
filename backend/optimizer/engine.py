@@ -2,7 +2,7 @@ import time
 import logging
 from typing import List, Dict, Tuple
 from datetime import datetime
-from database.firestore import database
+from utils.firestore import database
 
 logger = logging.getLogger(__name__)
 from models.schemas import (

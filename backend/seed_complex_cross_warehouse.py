@@ -14,7 +14,7 @@ Expected scenarios:
 Run with: python seed_complex_cross_warehouse.py
 """
 
-from database.firestore import database
+from utils.firestore import database
 from datetime import datetime
 
 # Three warehouses across Bucharest

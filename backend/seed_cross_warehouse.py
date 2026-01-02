@@ -16,7 +16,7 @@ Expected behavior:
 Run with: python seed_cross_warehouse.py
 """
 
-from database.firestore import database
+from utils.firestore import database
 from datetime import datetime
 
 # Two warehouses for cross-warehouse testing

@@ -1,0 +1,217 @@
+"""
+Seed script to populate Firestore with sample data for testing.
+Run with: python seed_data.py
+"""
+
+from database.firestore import database
+from datetime import datetime
+
+# Bucharest coordinates for realistic demo data
+WAREHOUSES = [
+    {
+        "name": "Depozit Nord",
+        "location": {
+            "lat": 44.4804,
+            "lng": 26.0963,
+            "address": "Șoseaua București-Ploiești 42-44"
+        }
+    },
+    {
+        "name": "Depozit Sud",
+        "location": {
+            "lat": 44.3805,
+            "lng": 26.1134,
+            "address": "Strada Progresului 151"
+        }
+    },
+    {
+        "name": "Depozit Centru",
+        "location": {
+            "lat": 44.4268,
+            "lng": 26.1025,
+            "address": "Bulevardul Unirii 1"
+        }
+    }
+]
+
+COURIERS = [
+    {
+        "name": "Ion Popescu",
+        "max_capacity": 25.0,
+        "home_warehouse_id": None,  # Will be set to Nord
+        "cross_depot_enabled": False,
+        "status": "available"
+    },
+    {
+        "name": "Maria Ionescu",
+        "max_capacity": 20.0,
+        "home_warehouse_id": None,  # Will be set to Sud
+        "cross_depot_enabled": False,
+        "status": "available"
+    },
+    {
+        "name": "Andrei Georgescu",
+        "max_capacity": 30.0,
+        "home_warehouse_id": None,  # Will be set to Centru
+        "cross_depot_enabled": False,
+        "status": "available"
+    },
+    {
+        "name": "Elena Dumitrescu",
+        "max_capacity": 35.0,
+        "home_warehouse_id": None,  # Will be set to Nord
+        "cross_depot_enabled": True,
+        "status": "available"
+    },
+    {
+        "name": "Mihai Constantinescu",
+        "max_capacity": 28.0,
+        "home_warehouse_id": None,  # Will be set to Sud
+        "cross_depot_enabled": True,
+        "status": "available"
+    }
+]
+
+# Delivery destinations around Bucharest
+PACKAGES = [
+    # Nord warehouse packages
+    {"warehouse_idx": 0, "destination": {"lat": 44.4895, "lng": 26.0889, "address": "Piața Victoriei 1"}, "weight": 2.5},
+    {"warehouse_idx": 0, "destination": {"lat": 44.4722, "lng": 26.0844, "address": "Strada Aviatorilor 23"}, "weight": 3.2},
+    {"warehouse_idx": 0, "destination": {"lat": 44.4656, "lng": 26.1028, "address": "Bulevardul Aviatorilor 56"}, "weight": 1.8},
+    {"warehouse_idx": 0, "destination": {"lat": 44.4901, "lng": 26.1234, "address": "Șoseaua Kiseleff 10"}, "weight": 4.1},
+    {"warehouse_idx": 0, "destination": {"lat": 44.4778, "lng": 26.0678, "address": "Strada Polona 45"}, "weight": 2.0},
+    {"warehouse_idx": 0, "destination": {"lat": 44.4612, "lng": 26.0945, "address": "Calea Dorobanți 89"}, "weight": 3.5},
+    
+    # Sud warehouse packages
+    {"warehouse_idx": 1, "destination": {"lat": 44.3912, "lng": 26.1289, "address": "Drumul Gazarului 47"}, "weight": 5.2},
+    {"warehouse_idx": 1, "destination": {"lat": 44.3756, "lng": 26.0978, "address": "Strada Olteniței 125"}, "weight": 2.8},
+    {"warehouse_idx": 1, "destination": {"lat": 44.3889, "lng": 26.1456, "address": "Bulevardul Metalurgiei 90"}, "weight": 3.9},
+    {"warehouse_idx": 1, "destination": {"lat": 44.3678, "lng": 26.1123, "address": "Strada Giurgiului 234"}, "weight": 1.5},
+    {"warehouse_idx": 1, "destination": {"lat": 44.3823, "lng": 26.1345, "address": "Drumul Fermei 78"}, "weight": 4.3},
+    
+    # Centru warehouse packages
+    {"warehouse_idx": 2, "destination": {"lat": 44.4361, "lng": 26.1028, "address": "Strada Lipscani 15"}, "weight": 1.2},
+    {"warehouse_idx": 2, "destination": {"lat": 44.4323, "lng": 26.1067, "address": "Calea Victoriei 120"}, "weight": 2.1},
+    {"warehouse_idx": 2, "destination": {"lat": 44.4289, "lng": 26.0889, "address": "Bulevardul Regina Elisabeta 5"}, "weight": 3.7},
+    {"warehouse_idx": 2, "destination": {"lat": 44.4401, "lng": 26.0960, "address": "Strada Batiștei 12"}, "weight": 2.9},
+    {"warehouse_idx": 2, "destination": {"lat": 44.4355, "lng": 26.1123, "address": "Bulevardul Carol I 34"}, "weight": 1.6},
+    {"warehouse_idx": 2, "destination": {"lat": 44.4267, "lng": 26.0945, "address": "Strada Ion Brezoianu 8"}, "weight": 4.5},
+    
+    # Additional packages for cross-depot testing
+    {"warehouse_idx": 0, "destination": {"lat": 44.4534, "lng": 26.1189, "address": "Piața Romană 6"}, "weight": 2.3},
+    {"warehouse_idx": 1, "destination": {"lat": 44.3945, "lng": 26.1201, "address": "Strada Splaiul Unirii 160"}, "weight": 3.1},
+    {"warehouse_idx": 2, "destination": {"lat": 44.4412, "lng": 26.0878, "address": "Strada Academiei 28"}, "weight": 1.9},
+]
+
+
+def clear_collections():
+    """Clear existing data from collections."""
+    print("Clearing existing data...")
+    
+    collections = ["warehouses", "packages", "couriers", "routes"]
+    for collection_name in collections:
+        docs = database.collection(collection_name).stream()
+        for doc in docs:
+            doc.reference.delete()
+    
+    print("✓ Cleared all collections")
+
+
+def seed_warehouses():
+    """Seed warehouse data."""
+    print("\nSeeding warehouses...")
+    warehouse_ids = []
+    
+    for warehouse in WAREHOUSES:
+        data = {
+            **warehouse,
+            "created_at": datetime.now()
+        }
+        doc_ref = database.collection("warehouses").document()
+        doc_ref.set(data)
+        warehouse_ids.append(doc_ref.id)
+        print(f"  ✓ Created: {warehouse['name']} (ID: {doc_ref.id})")
+    
+    return warehouse_ids
+
+
+def seed_couriers(warehouse_ids):
+    """Seed courier data."""
+    print("\nSeeding couriers...")
+    courier_ids = []
+    
+    # Assign home warehouses
+    COURIERS[0]["home_warehouse_id"] = warehouse_ids[0]  # Nord
+    COURIERS[1]["home_warehouse_id"] = warehouse_ids[1]  # Sud
+    COURIERS[2]["home_warehouse_id"] = warehouse_ids[2]  # Centru
+    COURIERS[3]["home_warehouse_id"] = warehouse_ids[0]  # Nord (cross-depot)
+    COURIERS[4]["home_warehouse_id"] = warehouse_ids[1]  # Sud (cross-depot)
+    
+    for courier in COURIERS:
+        data = {
+            **courier,
+            "current_location": None,
+            "created_at": datetime.now()
+        }
+        doc_ref = database.collection("couriers").document()
+        doc_ref.set(data)
+        courier_ids.append(doc_ref.id)
+        cross_depot = " (cross-depot)" if courier["cross_depot_enabled"] else ""
+        print(f"  ✓ Created: {courier['name']}{cross_depot} (ID: {doc_ref.id})")
+    
+    return courier_ids
+
+
+def seed_packages(warehouse_ids):
+    """Seed package data."""
+    print("\nSeeding packages...")
+    package_ids = []
+    
+    for pkg in PACKAGES:
+        data = {
+            "warehouse_id": warehouse_ids[pkg["warehouse_idx"]],
+            "destination": pkg["destination"],
+            "weight": pkg["weight"],
+            "status": "pending",
+            "assigned_courier_id": None,
+            "created_at": datetime.now()
+        }
+        doc_ref = database.collection("packages").document()
+        doc_ref.set(data)
+        package_ids.append(doc_ref.id)
+    
+    print(f"  ✓ Created {len(package_ids)} packages")
+    return package_ids
+
+
+def main():
+    """Main seeding function."""
+    print("=" * 60)
+    print("SEEDING DATABASE WITH SAMPLE DATA")
+    print("=" * 60)
+    
+    # Clear existing data
+    clear_collections()
+    
+    # Seed data
+    warehouse_ids = seed_warehouses()
+    courier_ids = seed_couriers(warehouse_ids)
+    package_ids = seed_packages(warehouse_ids)
+    
+    print("\n" + "=" * 60)
+    print("SEEDING COMPLETE!")
+    print("=" * 60)
+    print(f"\nCreated:")
+    print(f"  - {len(warehouse_ids)} warehouses")
+    print(f"  - {len(courier_ids)} couriers")
+    print(f"  - {len(package_ids)} packages")
+    print("\nYou can now:")
+    print("  1. Start the backend: uvicorn main:app --reload")
+    print("  2. Call POST /api/optimize to generate routes")
+    print("  3. View routes in the frontend")
+    print()
+
+
+if __name__ == "__main__":
+    main()
+

@@ -20,6 +20,14 @@ export const CourierStatus = {
 
 export type CourierStatus = (typeof CourierStatus)[keyof typeof CourierStatus];
 
+export const VehicleType = {
+	MOTORCYCLE: "motorcycle",
+	CAR: "car",
+	VAN: "van",
+} as const;
+
+export type VehicleType = (typeof VehicleType)[keyof typeof VehicleType];
+
 export const WaypointType = {
 	WAREHOUSE: "warehouse",
 	DELIVERY: "delivery",
@@ -47,10 +55,11 @@ export interface Package {
 export interface Courier {
 	id: string;
 	name: string;
+	vehicle_type: VehicleType;
 	max_capacity: number;
 	current_location?: Location;
 	home_warehouse_id: string;
-	cross_depot_enabled: boolean;
+	cross_warehouse_enabled: boolean;
 	status: CourierStatus;
 	created_at?: string;
 }
@@ -105,7 +114,8 @@ export interface PackageCreate {
 
 export interface CourierCreate {
 	name: string;
+	vehicle_type: VehicleType;
 	max_capacity: number;
 	home_warehouse_id: string;
-	cross_depot_enabled: boolean;
+	cross_warehouse_enabled: boolean;
 }

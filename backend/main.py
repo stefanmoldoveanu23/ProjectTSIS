@@ -196,7 +196,7 @@ def create_courier(courier: CourierCreate):
         "max_capacity": courier.max_capacity,
         "current_location": None,
         "home_warehouse_id": courier.home_warehouse_id,
-        "cross_depot_enabled": courier.cross_depot_enabled,
+        "cross_warehouse_enabled": courier.cross_warehouse_enabled,
         "status": CourierStatus.AVAILABLE.value,
         "created_at": datetime.now()
     }
@@ -207,10 +207,11 @@ def create_courier(courier: CourierCreate):
     return CourierResponse(
         id=doc_ref.id,
         name=courier.name,
+        vehicle_type=courier.vehicle_type,
         max_capacity=courier.max_capacity,
         current_location=None,
         home_warehouse_id=courier.home_warehouse_id,
-        cross_depot_enabled=courier.cross_depot_enabled,
+        cross_warehouse_enabled=courier.cross_warehouse_enabled,
         status=CourierStatus.AVAILABLE,
         created_at=courier_data["created_at"]
     )
@@ -229,10 +230,11 @@ def list_couriers():
         couriers.append(CourierResponse(
             id=doc.id,
             name=data.get("name"),
+            vehicle_type=data.get("vehicle_type", "car"),  # Default to car for backwards compatibility
             max_capacity=data.get("max_capacity"),
             current_location=Location(**current_loc) if current_loc else None,
             home_warehouse_id=data.get("home_warehouse_id"),
-            cross_depot_enabled=data.get("cross_depot_enabled", False),
+            cross_warehouse_enabled=data.get("cross_warehouse_enabled", False),
             status=CourierStatus(data.get("status")),
             created_at=data.get("created_at")
         ))
@@ -254,8 +256,8 @@ def update_courier(courier_id: str, update: CourierUpdate):
         update_data["name"] = update.name
     if update.max_capacity:
         update_data["max_capacity"] = update.max_capacity
-    if update.cross_depot_enabled is not None:
-        update_data["cross_depot_enabled"] = update.cross_depot_enabled
+    if update.cross_warehouse_enabled is not None:
+        update_data["cross_warehouse_enabled"] = update.cross_warehouse_enabled
     if update.status:
         update_data["status"] = update.status.value
     if update.current_location:
@@ -271,10 +273,11 @@ def update_courier(courier_id: str, update: CourierUpdate):
     return CourierResponse(
         id=updated_doc.id,
         name=data.get("name"),
+        vehicle_type=data.get("vehicle_type", "car"),
         max_capacity=data.get("max_capacity"),
         current_location=Location(**current_loc) if current_loc else None,
         home_warehouse_id=data.get("home_warehouse_id"),
-        cross_depot_enabled=data.get("cross_depot_enabled", False),
+        cross_warehouse_enabled=data.get("cross_warehouse_enabled", False),
         status=CourierStatus(data.get("status")),
         created_at=data.get("created_at")
     )

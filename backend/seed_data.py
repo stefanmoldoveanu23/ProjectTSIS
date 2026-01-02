@@ -37,37 +37,42 @@ WAREHOUSES = [
 COURIERS = [
     {
         "name": "Ion Popescu",
-        "max_capacity": 25.0,
+        "vehicle_type": "motorcycle",
+        "max_capacity": 30.0,  # 30 kg - typical motorcycle delivery capacity
         "home_warehouse_id": None,  # Will be set to Nord
-        "cross_depot_enabled": False,
+        "cross_warehouse_enabled": False,
         "status": "available"
     },
     {
         "name": "Maria Ionescu",
-        "max_capacity": 20.0,
+        "vehicle_type": "car",
+        "max_capacity": 200.0,  # 200 kg - typical car trunk capacity
         "home_warehouse_id": None,  # Will be set to Sud
-        "cross_depot_enabled": False,
+        "cross_warehouse_enabled": False,
         "status": "available"
     },
     {
         "name": "Andrei Georgescu",
-        "max_capacity": 30.0,
+        "vehicle_type": "van",
+        "max_capacity": 1000.0,  # 1000 kg - 1 ton delivery van
         "home_warehouse_id": None,  # Will be set to Centru
-        "cross_depot_enabled": False,
+        "cross_warehouse_enabled": False,
         "status": "available"
     },
     {
         "name": "Elena Dumitrescu",
-        "max_capacity": 35.0,
+        "vehicle_type": "van",
+        "max_capacity": 1000.0,  # 1 ton van
         "home_warehouse_id": None,  # Will be set to Nord
-        "cross_depot_enabled": True,
+        "cross_warehouse_enabled": True,  # Can pick from multiple warehouses
         "status": "available"
     },
     {
         "name": "Mihai Constantinescu",
-        "max_capacity": 28.0,
+        "vehicle_type": "car",
+        "max_capacity": 200.0,  # 200 kg car
         "home_warehouse_id": None,  # Will be set to Sud
-        "cross_depot_enabled": True,
+        "cross_warehouse_enabled": True,  # Can pick from multiple warehouses
         "status": "available"
     }
 ]
@@ -97,7 +102,7 @@ PACKAGES = [
     {"warehouse_idx": 2, "destination": {"lat": 44.4355, "lng": 26.1123, "address": "Bulevardul Carol I 34"}, "weight": 1.6},
     {"warehouse_idx": 2, "destination": {"lat": 44.4267, "lng": 26.0945, "address": "Strada Ion Brezoianu 8"}, "weight": 4.5},
     
-    # Additional packages for cross-depot testing
+    # Additional packages for cross-warehouse testing
     {"warehouse_idx": 0, "destination": {"lat": 44.4534, "lng": 26.1189, "address": "Piața Romană 6"}, "weight": 2.3},
     {"warehouse_idx": 1, "destination": {"lat": 44.3945, "lng": 26.1201, "address": "Strada Splaiul Unirii 160"}, "weight": 3.1},
     {"warehouse_idx": 2, "destination": {"lat": 44.4412, "lng": 26.0878, "address": "Strada Academiei 28"}, "weight": 1.9},
@@ -144,8 +149,8 @@ def seed_couriers(warehouse_ids):
     COURIERS[0]["home_warehouse_id"] = warehouse_ids[0]  # Nord
     COURIERS[1]["home_warehouse_id"] = warehouse_ids[1]  # Sud
     COURIERS[2]["home_warehouse_id"] = warehouse_ids[2]  # Centru
-    COURIERS[3]["home_warehouse_id"] = warehouse_ids[0]  # Nord (cross-depot)
-    COURIERS[4]["home_warehouse_id"] = warehouse_ids[1]  # Sud (cross-depot)
+    COURIERS[3]["home_warehouse_id"] = warehouse_ids[0]  # Nord (cross-warehouse)
+    COURIERS[4]["home_warehouse_id"] = warehouse_ids[1]  # Sud (cross-warehouse)
     
     for courier in COURIERS:
         data = {
@@ -156,8 +161,8 @@ def seed_couriers(warehouse_ids):
         doc_ref = database.collection("couriers").document()
         doc_ref.set(data)
         courier_ids.append(doc_ref.id)
-        cross_depot = " (cross-depot)" if courier["cross_depot_enabled"] else ""
-        print(f"  ✓ Created: {courier['name']}{cross_depot} (ID: {doc_ref.id})")
+        cross_warehouse = " (cross-warehouse)" if courier["cross_warehouse_enabled"] else ""
+        print(f"  ✓ Created: {courier['name']}{cross_warehouse} (ID: {doc_ref.id})")
     
     return courier_ids
 

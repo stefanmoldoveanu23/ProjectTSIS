@@ -53,7 +53,7 @@ def _optimized_assignment(
     
     # First pass: Assign packages to single-depot couriers from their home warehouse
     for courier in available_couriers:
-        if not courier.cross_depot_enabled:
+        if not courier.cross_warehouse_enabled:
             warehouse_packages = packages_by_warehouse.get(courier.home_warehouse_id, [])
             
             # Sort packages by weight (smaller first for better bin packing)
@@ -68,10 +68,10 @@ def _optimized_assignment(
     assigned_package_ids = {pkg_id for pkg_list in assignment.values() for pkg_id in pkg_list}
     unassigned_packages = [pkg for pkg in packages if pkg.id not in assigned_package_ids]
     
-    # Second pass: Assign remaining packages to cross-depot couriers
-    cross_depot_couriers = [c for c in available_couriers if c.cross_depot_enabled]
+    # Second pass: Assign remaining packages to cross-warehouse couriers
+    cross_warehouse_couriers = [c for c in available_couriers if c.cross_warehouse_enabled]
     
-    if cross_depot_couriers and unassigned_packages:
+    if cross_warehouse_couriers and unassigned_packages:
         # Sort packages by weight
         unassigned_packages.sort(key=lambda p: p.weight)
         
@@ -80,7 +80,7 @@ def _optimized_assignment(
             best_courier = None
             best_distance = float('inf')
             
-            for courier in cross_depot_couriers:
+            for courier in cross_warehouse_couriers:
                 if courier_loads[courier.id] + pkg.weight <= courier.max_capacity:
                     # Calculate distance from courier's current/home location to package warehouse
                     courier_loc = courier.current_location or courier.home_warehouse_id

@@ -82,7 +82,7 @@ export const courierApi = {
 
 	update: async (
 		id: string,
-		data: { cross_depot_enabled?: boolean; status?: string }
+		data: { cross_warehouse_enabled?: boolean; status?: string }
 	): Promise<Courier> => {
 		const response = await apiClient.patch(`/api/couriers/${id}`, data);
 		return response.data;

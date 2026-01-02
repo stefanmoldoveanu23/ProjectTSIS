@@ -1,7 +1,10 @@
 import time
+import logging
 from typing import List, Dict, Tuple
 from datetime import datetime
 from database.firestore import database
+
+logger = logging.getLogger(__name__)
 from models.schemas import (
     PackageResponse, CourierResponse, RouteResponse, 
     OptimizationResult, OptimizationMetrics, Waypoint,
@@ -10,7 +13,15 @@ from models.schemas import (
 )
 from optimizer.assignment import assign_packages_to_couriers
 from optimizer.planner import get_shortest_path
-from utils.distance import build_distance_matrix, calculate_route_distance
+from utils.distance import calculate_route_distance
+
+# Try to use realistic distances, fall back to Haversine if OSMnx unavailable
+try:
+    from utils.realistic_distance import build_realistic_distance_matrix as build_distance_matrix
+    logger.info("Using realistic road-based distances (OSMnx)")
+except ImportError:
+    from utils.distance import build_distance_matrix
+    logger.warning("OSMnx not available, using Haversine distances")
 
 
 def optimize_routes(mode: str = "optimized") -> OptimizationResult:
@@ -147,7 +158,7 @@ def _build_route_for_courier(
 ) -> RouteResponse:
     """
     Build optimized route for a courier with assigned packages.
-    Handles both single-depot and cross-depot couriers.
+    Handles both single-warehouse and cross-warehouse couriers.
     """
     if not packages:
         return None
@@ -157,13 +168,13 @@ def _build_route_for_courier(
     if not home_warehouse:
         return None
     
-    # Check if this is a cross-depot courier with packages from multiple warehouses
+    # Check if this is a cross-warehouse courier with packages from multiple warehouses
     unique_warehouses = set(pkg.warehouse_id for pkg in packages)
-    is_cross_depot_route = len(unique_warehouses) > 1 and courier.cross_depot_enabled
+    is_cross_warehouse_route = len(unique_warehouses) > 1 and courier.cross_warehouse_enabled
     
-    if is_cross_depot_route:
+    if is_cross_warehouse_route:
         # Build route with multiple warehouse stops
-        return _build_cross_depot_route(courier, packages, warehouses_dict, home_warehouse)
+        return _build_cross_warehouse_route(courier, packages, warehouses_dict, home_warehouse)
     else:
         # Build simple route from single warehouse
         return _build_single_depot_route(courier, packages, warehouses_dict, home_warehouse)
@@ -188,6 +199,10 @@ def _build_single_depot_route(
     
     # Build distance matrix
     distance_matrix = build_distance_matrix(locations)
+    
+    # Log route complexity
+    logger.info(f"Building single-depot route: {len(locations)} total locations " +
+                f"(1 warehouse + {len(packages)} deliveries)")
     
     # Get optimal path (starting from warehouse at index 0)
     optimal_indices = get_shortest_path(locations, 0, distance_matrix)
@@ -236,14 +251,14 @@ def _build_single_depot_route(
     return route
 
 
-def _build_cross_depot_route(
+def _build_cross_warehouse_route(
     courier: CourierResponse,
     packages: List[PackageResponse],
     warehouses_dict: Dict[str, any],
     home_warehouse: any
 ) -> RouteResponse:
     """
-    Build route for cross-depot courier with packages from multiple warehouses.
+    Build route for cross-warehouse courier with packages from multiple warehouses.
     Route includes warehouse stops to pick up packages.
     """
     # Group packages by warehouse
@@ -281,6 +296,10 @@ def _build_cross_depot_route(
     
     # Build distance matrix
     distance_matrix = build_distance_matrix(locations)
+    
+    # Log route complexity
+    logger.info(f"Building cross-warehouse route: {len(locations)} total locations " +
+                f"({len(packages_by_warehouse)} warehouses + {len(packages)} deliveries)")
     
     # Get optimal path starting from home warehouse
     optimal_indices = get_shortest_path(locations, 0, distance_matrix)
@@ -367,10 +386,11 @@ def _fetch_available_couriers() -> List[CourierResponse]:
         couriers.append(CourierResponse(
             id=doc.id,
             name=data.get("name"),
+            vehicle_type=data.get("vehicle_type", "car"),
             max_capacity=data.get("max_capacity"),
             current_location=Location(**current_loc) if current_loc else None,
             home_warehouse_id=data.get("home_warehouse_id"),
-            cross_depot_enabled=data.get("cross_depot_enabled", False),
+            cross_warehouse_enabled=data.get("cross_warehouse_enabled", False),
             status=CourierStatus(data.get("status")),
             created_at=data.get("created_at")
         ))

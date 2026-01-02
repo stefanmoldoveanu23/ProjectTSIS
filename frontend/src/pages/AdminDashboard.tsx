@@ -181,7 +181,7 @@ const AdminDashboard = () => {
 								<th>Name</th>
 								<th>Capacity</th>
 								<th>Status</th>
-								<th>Cross-Depot</th>
+								<th>Cross-Warehouse</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -197,7 +197,7 @@ const AdminDashboard = () => {
 										</span>
 									</td>
 									<td>
-										{courier.cross_depot_enabled
+										{courier.cross_warehouse_enabled
 											? "✓"
 											: "✗"}
 									</td>

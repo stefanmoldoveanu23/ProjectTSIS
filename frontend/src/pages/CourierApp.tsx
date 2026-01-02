@@ -61,7 +61,7 @@ const CourierApp = () => {
 			{isError && (
 				<div className="error">
 					{error instanceof Error && error.message.includes("404")
-						? "No route found for this courier. Please run optimization first."
+						? "No route assigned to this courier. Either optimization hasn't been run yet, or this courier wasn't assigned any packages."
 						: "Failed to load route"}
 				</div>
 			)}
@@ -94,9 +94,9 @@ const CourierApp = () => {
 							</span>
 						</div>
 						<div className="info-item">
-							<span className="info-label">Cross-Depot:</span>
+							<span className="info-label">Cross-Warehouse:</span>
 							<span className="info-value">
-								{selectedCourier.cross_depot_enabled
+								{selectedCourier.cross_warehouse_enabled
 									? "Yes"
 									: "No"}
 							</span>

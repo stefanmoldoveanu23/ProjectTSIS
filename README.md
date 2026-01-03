@@ -139,6 +139,17 @@ Expected: `✓ ALL TESTS PASSED (5/5)`
 -   Side-by-side metrics and route visualization
 -   Real-time performance analysis with provably optimal routes
 
+### 🗺️ Interactive Map Visualization
+
+-   **Real Road Routes:** OSRM integration shows actual street paths (not straight lines)
+-   **Directional Arrows:** Visual indicators showing route direction
+-   **Color-Coded Routes:** 12 distinct colors for easy route identification
+-   **Smart Markers:**
+    -   Split-color marker (green/red) for home warehouse (start & end)
+    -   Orange markers for intermediate warehouse pickups
+    -   Numbered delivery stops
+-   **Interactive Selection:** Click routes to highlight, hide others for clarity
+
 ---
 
 ## 📁 Project Structure

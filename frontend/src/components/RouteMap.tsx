@@ -257,9 +257,49 @@ const RouteMap: React.FC<RouteMapProps> = ({
 		fetchAllRoutes();
 	}, [routes, showRealRoutes]);
 
+	// Don't render map until road routes are loaded (if enabled)
+	if (showRealRoutes && loading && roadGeometries.size === 0) {
+		return (
+			<div
+				style={{
+					position: "relative",
+					height,
+					width: "100%",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+					background: "#f3f4f6",
+				}}
+			>
+				<div
+					style={{
+						padding: "20px",
+						background: "white",
+						borderRadius: "8px",
+						boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+						textAlign: "center",
+					}}
+				>
+					<div
+						style={{
+							fontSize: "14px",
+							color: "#6b7280",
+							marginBottom: "8px",
+						}}
+					>
+						Loading road routes...
+					</div>
+					<div style={{ fontSize: "12px", color: "#9ca3af" }}>
+						Fetching realistic paths from OpenStreetMap
+					</div>
+				</div>
+			</div>
+		);
+	}
+
 	return (
 		<div style={{ position: "relative" }}>
-			{loading && (
+			{loading && roadGeometries.size > 0 && (
 				<div
 					style={{
 						position: "absolute",
@@ -273,7 +313,7 @@ const RouteMap: React.FC<RouteMapProps> = ({
 						boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
 					}}
 				>
-					Loading road routes...
+					Updating routes...
 				</div>
 			)}
 
@@ -304,7 +344,15 @@ const RouteMap: React.FC<RouteMapProps> = ({
 					}}
 				>
 					<span>Routes ({routes.length})</span>
-					<span style={{ fontSize: "18px", transition: "transform 0.2s", transform: isRouteSelectorOpen ? "rotate(180deg)" : "rotate(0deg)" }}>
+					<span
+						style={{
+							fontSize: "18px",
+							transition: "transform 0.2s",
+							transform: isRouteSelectorOpen
+								? "rotate(180deg)"
+								: "rotate(0deg)",
+						}}
+					>
 						▼
 					</span>
 				</div>
@@ -319,75 +367,83 @@ const RouteMap: React.FC<RouteMapProps> = ({
 							overflowY: "auto",
 						}}
 					>
-					<button
-						onClick={() => setSelectedRouteId(null)}
-						style={{
-							padding: "6px 10px",
-							border:
-								selectedRouteId === null
-									? "2px solid #2563eb"
-									: "1px solid #d1d5db",
-							borderRadius: "6px",
-							background:
-								selectedRouteId === null ? "#2563eb" : "white",
-							color:
-								selectedRouteId === null ? "white" : "#374151",
-							cursor: "pointer",
-							fontSize: "12px",
-							fontWeight:
-								selectedRouteId === null ? "600" : "400",
-							transition: "all 0.2s",
-						}}
-					>
-						Show All Routes
-					</button>
-					{routes.map((route, index) => {
-						const color = ROUTE_COLORS[index % ROUTE_COLORS.length];
-						const isSelected = selectedRouteId === route.id;
-						return (
-							<button
-								key={route.id}
-								onClick={() => setSelectedRouteId(route.id)}
-								style={{
-									padding: "6px 10px",
-									border: isSelected
-										? `2px solid ${color}`
+						<button
+							onClick={() => setSelectedRouteId(null)}
+							style={{
+								padding: "6px 10px",
+								border:
+									selectedRouteId === null
+										? "2px solid #2563eb"
 										: "1px solid #d1d5db",
-									borderRadius: "6px",
-									background: isSelected ? color : "white",
-									color: isSelected ? "white" : "#374151",
-									cursor: "pointer",
-									fontSize: "12px",
-									display: "flex",
-									alignItems: "center",
-									gap: "8px",
-									fontWeight: isSelected ? "600" : "400",
-									transition: "all 0.2s",
-								}}
-							>
-								<div
+								borderRadius: "6px",
+								background:
+									selectedRouteId === null
+										? "#2563eb"
+										: "white",
+								color:
+									selectedRouteId === null
+										? "white"
+										: "#374151",
+								cursor: "pointer",
+								fontSize: "12px",
+								fontWeight:
+									selectedRouteId === null ? "600" : "400",
+								transition: "all 0.2s",
+							}}
+						>
+							Show All Routes
+						</button>
+						{routes.map((route, index) => {
+							const color =
+								ROUTE_COLORS[index % ROUTE_COLORS.length];
+							const isSelected = selectedRouteId === route.id;
+							return (
+								<button
+									key={route.id}
+									onClick={() => setSelectedRouteId(route.id)}
 									style={{
-										width: "16px",
-										height: "16px",
-										borderRadius: "50%",
-										background: color,
-										border: "2px solid white",
-										boxShadow: "0 0 0 1px rgba(0,0,0,0.1)",
-									}}
-								/>
-								<span>Route {index + 1}</span>
-								<span
-									style={{
-										marginLeft: "auto",
-										fontSize: "11px",
-										color: "#6b7280",
+										padding: "6px 10px",
+										border: isSelected
+											? `2px solid ${color}`
+											: "1px solid #d1d5db",
+										borderRadius: "6px",
+										background: isSelected
+											? color
+											: "white",
+										color: isSelected ? "white" : "#374151",
+										cursor: "pointer",
+										fontSize: "12px",
+										display: "flex",
+										alignItems: "center",
+										gap: "8px",
+										fontWeight: isSelected ? "600" : "400",
+										transition: "all 0.2s",
 									}}
 								>
-									{route.waypoints.length} stops
-								</span>
-							</button>
-						);
-					})}
+									<div
+										style={{
+											width: "16px",
+											height: "16px",
+											borderRadius: "50%",
+											background: color,
+											border: "2px solid white",
+											boxShadow:
+												"0 0 0 1px rgba(0,0,0,0.1)",
+										}}
+									/>
+									<span>Route {index + 1}</span>
+									<span
+										style={{
+											marginLeft: "auto",
+											fontSize: "11px",
+											color: "#6b7280",
+										}}
+									>
+										{route.waypoints.length} stops
+									</span>
+								</button>
+							);
+						})}
 					</div>
 				)}
 			</div>
@@ -461,72 +517,105 @@ const RouteMap: React.FC<RouteMapProps> = ({
 								const isStart = wpIndex === 0;
 								const isEnd =
 									wpIndex === route.waypoints.length - 1;
+								const isIntermediateWarehouse =
+									isWarehouse && !isStart && !isEnd;
+
+								// Check if start and end are at the same location (round trip to home warehouse)
+								const firstWaypoint = route.waypoints[0];
+								const lastWaypoint =
+									route.waypoints[route.waypoints.length - 1];
+								const startEndSameLocation =
+									firstWaypoint.location.lat ===
+										lastWaypoint.location.lat &&
+									firstWaypoint.location.lng ===
+										lastWaypoint.location.lng;
+
+								// Show split marker only at the START if start/end are same location
+								const isSameStartEnd =
+									isStart &&
+									isWarehouse &&
+									startEndSameLocation;
+
+								// Skip rendering the END waypoint if it's the same location as START (already shown as split)
+								if (isEnd && startEndSameLocation) {
+									return null;
+								}
+
+								// Build SVG with evaluated colors
+								const startColor = isSelected
+									? "#22c55e"
+									: "#6b7280";
+								const endColor = isSelected
+									? "#ef4444"
+									: "#6b7280";
+								// Draw a circle split vertically: left half green (start), right half red (end)
+								const splitMarkerSvg = `
+									<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+										<!-- Left half (start/green) -->
+										<path d="M 16 16 L 16 4 A 12 12 0 0 0 16 28 Z" fill="${startColor}" stroke="white" stroke-width="2"/>
+										<!-- Right half (end/red) -->
+										<path d="M 16 16 L 16 4 A 12 12 0 0 1 16 28 Z" fill="${endColor}" stroke="white" stroke-width="2"/>
+										<!-- Center line -->
+										<line x1="16" y1="4" x2="16" y2="28" stroke="white" stroke-width="2"/>
+									</svg>
+								`;
 
 								return (
-									<div key={`${route.id}-${wpIndex}`}>
-										{/* Main circle marker */}
-										<CircleMarker
-											center={[
-												waypoint.location.lat,
-												waypoint.location.lng,
-											]}
-											radius={
-												isWarehouse
-													? 14
-													: isStart || isEnd
-													? 12
-													: 8
-											}
-											fillColor={
-												isWarehouse
-													? "#3b82f6" // Blue for warehouses
-													: isStart
-													? "#22c55e" // Green for start
-													: isEnd
-													? "#ef4444" // Red for end
-													: color // Route color for intermediate
-											}
-											fillOpacity={0.95}
-											color="white"
-											weight={isWarehouse ? 4 : 3}
-											eventHandlers={{
-												click: () =>
-													setSelectedRouteId(
-														route.id
-													),
-											}}
-										>
-											<Popup>
-												<div
-													style={{
-														minWidth: "180px",
-													}}
-												>
+									<div
+										key={`${route.id}-${wpIndex}-${
+											isSelected
+												? "selected"
+												: "unselected"
+										}`}
+									>
+										{/* For home warehouse (start/end same location), always use split marker */}
+										{isSameStartEnd ? (
+											<Marker
+												key={`split-${route.id}-${wpIndex}-${isSelected}`}
+												position={[
+													waypoint.location.lat,
+													waypoint.location.lng,
+												]}
+												icon={
+													new Icon({
+														iconUrl: `data:image/svg+xml;base64,${btoa(
+															splitMarkerSvg
+														)}`,
+														iconSize: [32, 32],
+														iconAnchor: [16, 16],
+													})
+												}
+												eventHandlers={{
+													click: () =>
+														setSelectedRouteId(
+															route.id
+														),
+												}}
+											>
+												<Popup>
 													<div
 														style={{
-															fontSize: "15px",
-															fontWeight: "700",
-															marginBottom: "8px",
-															color: isStart
-																? "#22c55e"
-																: isEnd
-																? "#ef4444"
-																: color,
-															display: "flex",
-															alignItems:
-																"center",
-															gap: "6px",
+															minWidth: "180px",
 														}}
 													>
-														{isStart && <>START</>}
-														{isEnd && !isStart && (
-															<>END</>
-														)}
-														{!isStart && !isEnd && (
-															<>Stop #{wpIndex}</>
-														)}
-													</div>
-													{isWarehouse && (
+														<div
+															style={{
+																fontSize:
+																	"15px",
+																fontWeight:
+																	"700",
+																marginBottom:
+																	"8px",
+																color: "#7c3aed",
+																display: "flex",
+																alignItems:
+																	"center",
+																gap: "6px",
+															}}
+														>
+															START & END (Home
+															Warehouse)
+														</div>
 														<div
 															style={{
 																fontSize:
@@ -542,108 +631,299 @@ const RouteMap: React.FC<RouteMapProps> = ({
 																	"4px",
 															}}
 														>
-															Warehouse Pickup
+															Round trip starts
+															and ends here
 														</div>
-													)}
-													{waypoint.location
-														.address && (
-														<div
-															style={{
-																fontSize:
-																	"12px",
-																marginBottom:
-																	"6px",
-																color: "#374151",
-															}}
-														>
-															{
-																waypoint
-																	.location
-																	.address
-															}
-														</div>
-													)}
-													{waypoint.package_id && (
+														{waypoint.location
+															.address && (
+															<div
+																style={{
+																	fontSize:
+																		"12px",
+																	marginBottom:
+																		"6px",
+																	color: "#374151",
+																}}
+															>
+																{
+																	waypoint
+																		.location
+																		.address
+																}
+															</div>
+														)}
 														<div
 															style={{
 																fontSize:
 																	"11px",
-																color: "#6b7280",
-																fontFamily:
-																	"monospace",
-																background:
-																	"#f9fafb",
-																padding:
-																	"3px 6px",
-																borderRadius:
-																	"3px",
-																marginBottom:
+																color: "#9ca3af",
+																marginTop:
+																	"8px",
+																borderTop:
+																	"1px solid #e5e7eb",
+																paddingTop:
 																	"6px",
+																fontWeight:
+																	"600",
 															}}
 														>
-															Package:{" "}
-															{waypoint.package_id.substring(
-																0,
-																12
-															)}
-															...
+															Route{" "}
+															{routeIndex + 1}
 														</div>
-													)}
-													<div
-														style={{
-															fontSize: "11px",
-															color: "#9ca3af",
-															marginTop: "8px",
-															borderTop:
-																"1px solid #e5e7eb",
-															paddingTop: "6px",
-															fontWeight: "600",
-														}}
-													>
-														Route {routeIndex + 1} •
-														Stop {wpIndex + 1}/
-														{route.waypoints.length}
 													</div>
-												</div>
-											</Popup>
-										</CircleMarker>
-
-										{/* Label for stops */}
-										{!isWarehouse && !isStart && !isEnd && (
-											<Marker
-												position={[
-													waypoint.location.lat,
-													waypoint.location.lng,
-												]}
-												icon={
-													new Icon({
-														iconUrl: `data:image/svg+xml;base64,${btoa(`
-															<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-																<text 
-																	x="12" 
-																	y="16" 
-																	text-anchor="middle" 
-																	font-size="13" 
-																	font-weight="bold" 
-																	fill="white"
-																	stroke="rgba(0,0,0,0.3)"
-																	stroke-width="0.5"
+												</Popup>
+											</Marker>
+										) : (
+											<>
+												{/* Regular circle marker for other waypoints */}
+												<CircleMarker
+													key={`circle-${route.id}-${wpIndex}-${isSelected}`}
+													center={[
+														waypoint.location.lat,
+														waypoint.location.lng,
+													]}
+													radius={
+														isWarehouse
+															? 14
+															: isStart || isEnd
+															? 12
+															: 8
+													}
+													fillColor={
+														// When route is selected, show distinct colors
+														isSelected
+															? isStart && !isEnd
+																? "#22c55e" // Green for start only
+																: isEnd &&
+																  !isStart
+																? "#ef4444" // Red for end only
+																: isIntermediateWarehouse
+																? "#f59e0b" // Orange for intermediate warehouse
+																: color // Route color for deliveries
+															: // When route is NOT selected, use neutral colors
+															isWarehouse
+															? "#6b7280" // Gray for all warehouses
+															: color // Route color for deliveries
+													}
+													fillOpacity={
+														isSelected ? 0.95 : 0.6
+													}
+													color="white"
+													weight={isWarehouse ? 4 : 3}
+													eventHandlers={{
+														click: () =>
+															setSelectedRouteId(
+																route.id
+															),
+													}}
+												>
+													<Popup>
+														<div
+															style={{
+																minWidth:
+																	"180px",
+															}}
+														>
+															<div
+																style={{
+																	fontSize:
+																		"15px",
+																	fontWeight:
+																		"700",
+																	marginBottom:
+																		"8px",
+																	color: isStart
+																		? "#22c55e"
+																		: isEnd
+																		? "#ef4444"
+																		: isIntermediateWarehouse
+																		? "#f59e0b"
+																		: color,
+																	display:
+																		"flex",
+																	alignItems:
+																		"center",
+																	gap: "6px",
+																}}
+															>
+																{isStart && (
+																	<>
+																		START
+																		(Home
+																		Warehouse)
+																	</>
+																)}
+																{isEnd &&
+																	!isStart && (
+																		<>
+																			END
+																			(Home
+																			Warehouse)
+																		</>
+																	)}
+																{isIntermediateWarehouse && (
+																	<>
+																		Warehouse
+																		Pickup #
+																		{
+																			wpIndex
+																		}
+																	</>
+																)}
+																{!isStart &&
+																	!isEnd &&
+																	!isWarehouse && (
+																		<>
+																			Delivery
+																			Stop
+																			#
+																			{
+																				wpIndex
+																			}
+																		</>
+																	)}
+															</div>
+															{isIntermediateWarehouse && (
+																<div
+																	style={{
+																		fontSize:
+																			"13px",
+																		color: "#92400e",
+																		marginBottom:
+																			"6px",
+																		padding:
+																			"4px 8px",
+																		background:
+																			"#fef3c7",
+																		borderRadius:
+																			"4px",
+																		fontWeight:
+																			"600",
+																	}}
 																>
-																	${wpIndex}
-																</text>
-															</svg>
-														`)}`,
-														iconSize: [24, 24],
-														iconAnchor: [12, 12],
-													})
-												}
-												eventHandlers={{
-													click: () =>
-														setSelectedRouteId(
-															route.id
-														),
-												}}
-											/>
+																	Pick up
+																	packages
+																	from this
+																	warehouse
+																</div>
+															)}
+															{waypoint.location
+																.address && (
+																<div
+																	style={{
+																		fontSize:
+																			"12px",
+																		marginBottom:
+																			"6px",
+																		color: "#374151",
+																	}}
+																>
+																	{
+																		waypoint
+																			.location
+																			.address
+																	}
+																</div>
+															)}
+															{waypoint.package_id && (
+																<div
+																	style={{
+																		fontSize:
+																			"11px",
+																		color: "#6b7280",
+																		fontFamily:
+																			"monospace",
+																		background:
+																			"#f9fafb",
+																		padding:
+																			"3px 6px",
+																		borderRadius:
+																			"3px",
+																		marginBottom:
+																			"6px",
+																	}}
+																>
+																	Package:{" "}
+																	{waypoint.package_id.substring(
+																		0,
+																		12
+																	)}
+																	...
+																</div>
+															)}
+															<div
+																style={{
+																	fontSize:
+																		"11px",
+																	color: "#9ca3af",
+																	marginTop:
+																		"8px",
+																	borderTop:
+																		"1px solid #e5e7eb",
+																	paddingTop:
+																		"6px",
+																	fontWeight:
+																		"600",
+																}}
+															>
+																Route{" "}
+																{routeIndex + 1}{" "}
+																• Stop{" "}
+																{wpIndex + 1}/
+																{
+																	route
+																		.waypoints
+																		.length
+																}
+															</div>
+														</div>
+													</Popup>
+												</CircleMarker>
+
+												{/* Number labels for intermediate stops */}
+												{!isStart && !isEnd && (
+													<Marker
+														position={[
+															waypoint.location
+																.lat,
+															waypoint.location
+																.lng,
+														]}
+														icon={
+															new Icon({
+																iconUrl: `data:image/svg+xml;base64,${btoa(`
+																	<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+																		<text 
+																			x="12" 
+																			y="16" 
+																			text-anchor="middle" 
+																			font-size="13" 
+																			font-weight="bold" 
+																			fill="white"
+																			stroke="rgba(0,0,0,0.3)"
+																			stroke-width="0.5"
+																		>
+																			${wpIndex}
+																		</text>
+																	</svg>
+																`)}`,
+																iconSize: [
+																	24, 24,
+																],
+																iconAnchor: [
+																	12, 12,
+																],
+															})
+														}
+														eventHandlers={{
+															click: () =>
+																setSelectedRouteId(
+																	route.id
+																),
+														}}
+													/>
+												)}
+											</>
 										)}
 
 										{/* Warehouse icon */}
@@ -712,6 +992,16 @@ const RouteMap: React.FC<RouteMapProps> = ({
 				</div>
 				<div
 					style={{
+						fontSize: "11px",
+						color: "#6b7280",
+						marginBottom: 8,
+						fontStyle: "italic",
+					}}
+				>
+					Click a route to see details
+				</div>
+				<div
+					style={{
 						display: "flex",
 						alignItems: "center",
 						gap: 8,
@@ -723,13 +1013,13 @@ const RouteMap: React.FC<RouteMapProps> = ({
 							width: 14,
 							height: 14,
 							borderRadius: "50%",
-							background: "#3b82f6",
+							background: "#6b7280",
 							border: "2px solid white",
 							boxShadow: "0 0 0 1px rgba(0,0,0,0.1)",
 						}}
 					/>
 					<span style={{ color: "#374151", fontWeight: "500" }}>
-						Warehouse
+						Warehouse (unselected)
 					</span>
 				</div>
 				<div
@@ -751,7 +1041,29 @@ const RouteMap: React.FC<RouteMapProps> = ({
 						}}
 					/>
 					<span style={{ color: "#374151", fontWeight: "500" }}>
-						Start
+						Start (when selected)
+					</span>
+				</div>
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						gap: 8,
+						marginBottom: 6,
+					}}
+				>
+					<div
+						style={{
+							width: 14,
+							height: 14,
+							borderRadius: "50%",
+							background: "#f59e0b",
+							border: "2px solid white",
+							boxShadow: "0 0 0 1px rgba(0,0,0,0.1)",
+						}}
+					/>
+					<span style={{ color: "#374151", fontWeight: "500" }}>
+						Warehouse Pickup
 					</span>
 				</div>
 				<div
@@ -773,7 +1085,33 @@ const RouteMap: React.FC<RouteMapProps> = ({
 						}}
 					/>
 					<span style={{ color: "#374151", fontWeight: "500" }}>
-						End
+						End (when selected)
+					</span>
+				</div>
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						gap: 8,
+						marginBottom: 6,
+					}}
+				>
+					<svg width="20" height="20" viewBox="0 0 20 20">
+						<path
+							d="M 10 2 A 8 8 0 0 1 10 18 Z"
+							fill="#22c55e"
+							stroke="white"
+							strokeWidth="2"
+						/>
+						<path
+							d="M 10 2 A 8 8 0 0 0 10 18 Z"
+							fill="#ef4444"
+							stroke="white"
+							strokeWidth="2"
+						/>
+					</svg>
+					<span style={{ color: "#374151", fontWeight: "500" }}>
+						Start & End (same location)
 					</span>
 				</div>
 				<div

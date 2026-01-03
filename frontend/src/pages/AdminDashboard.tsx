@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
 	useWarehouses,
 	usePackages,
 	useCouriers,
 	useOptimize,
 } from "../hooks/useApi";
-import type { OptimizationResult } from "../types";
+import type { OptimizationResult, Route } from "../types";
 import RouteMap from "../components/RouteMap";
 import "./AdminDashboard.css";
 
@@ -22,11 +22,46 @@ const AdminDashboard = () => {
 
 	const [optimizationResult, setOptimizationResult] =
 		useState<OptimizationResult | null>(null);
+	const [existingRoutes, setExistingRoutes] = useState<Route[]>([]);
+
+	// Fetch existing routes on mount
+	useEffect(() => {
+		const fetchExistingRoutes = async () => {
+			try {
+				// Fetch routes for all couriers
+				const routePromises = couriers.map(async (courier) => {
+					try {
+						const response = await fetch(
+							`http://localhost:8000/api/routes/${courier.id}`
+						);
+						if (response.ok) {
+							return await response.json();
+						}
+						return null;
+					} catch {
+						return null;
+					}
+				});
+
+				const routes = (await Promise.all(routePromises)).filter(
+					(route) => route !== null
+				) as Route[];
+				setExistingRoutes(routes);
+			} catch (err) {
+				console.error("Failed to fetch existing routes:", err);
+			}
+		};
+
+		if (couriers.length > 0) {
+			fetchExistingRoutes();
+		}
+	}, [couriers]);
 
 	const handleOptimize = async () => {
 		try {
 			const result = await optimizeMutation.mutateAsync();
 			setOptimizationResult(result);
+			setExistingRoutes(result.routes); // Update existing routes
 			refetchPackages(); // Reload packages to see updated statuses
 		} catch (err) {
 			console.error("Optimization failed:", err);
@@ -34,6 +69,9 @@ const AdminDashboard = () => {
 	};
 
 	const isLoading = warehousesLoading || packagesLoading || couriersLoading;
+
+	// Use optimization result routes if available, otherwise use existing routes
+	const displayRoutes = optimizationResult?.routes || existingRoutes;
 
 	if (isLoading) {
 		return (
@@ -133,14 +171,11 @@ const AdminDashboard = () => {
 				</div>
 			)}
 
-			{/* Map Section */}
-			{optimizationResult && optimizationResult.routes.length > 0 && (
+			{/* Map Section - Show if routes exist (from optimization or previously saved) */}
+			{displayRoutes.length > 0 && (
 				<div className="section map-section">
 					<h2>Routes Visualization</h2>
-					<RouteMap
-						routes={optimizationResult.routes}
-						height="500px"
-					/>
+					<RouteMap routes={displayRoutes} height="500px" />
 				</div>
 			)}
 

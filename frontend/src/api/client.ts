@@ -71,12 +71,12 @@ export const packageApi = {
 // Courier API
 export const courierApi = {
 	create: async (data: CourierCreate): Promise<Courier> => {
-		const response = await apiClient.post("/api/couriers", data);
+		const response = await apiClient.post("/couriers", data);
 		return response.data;
 	},
 
 	list: async (): Promise<Courier[]> => {
-		const response = await apiClient.get("/api/couriers");
+		const response = await apiClient.get("/couriers");
 		return response.data;
 	},
 

@@ -1,12 +1,12 @@
 from typing import List, Dict
-from models.schemas import PackageResponse, CourierResponse, PackageStatus, CourierStatus
-from utils.distance import haversine_distance
+from models.schemas import PackageResponse, PackageStatus, CourierStatus
+from models.courier_models import Courier
 import random
 
 
 def assign_packages_to_couriers(
     packages: List[PackageResponse], 
-    couriers: List[CourierResponse],
+    couriers: List[Courier],
     mode: str = "optimized"
 ) -> Dict[str, List[str]]:
     """
@@ -28,7 +28,7 @@ def assign_packages_to_couriers(
 
 def _optimized_assignment(
     packages: List[PackageResponse], 
-    couriers: List[CourierResponse]
+    couriers: List[Courier]
 ) -> Dict[str, List[str]]:
     """
     Greedy assignment based on capacity constraints and proximity to warehouse.
@@ -102,7 +102,7 @@ def _optimized_assignment(
 
 def _naive_assignment(
     packages: List[PackageResponse], 
-    couriers: List[CourierResponse]
+    couriers: List[Courier]
 ) -> Dict[str, List[str]]:
     """
     Simple round-robin assignment ignoring capacity and proximity.

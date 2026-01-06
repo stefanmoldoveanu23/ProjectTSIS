@@ -67,34 +67,6 @@ class PackageResponse(BaseModel):
     created_at: Optional[datetime] = None
 
 
-class CourierCreate(BaseModel):
-    name: str
-    vehicle_type: VehicleType
-    max_capacity: float = Field(gt=0, description="Max capacity in kg")
-    home_warehouse_id: str
-    cross_warehouse_enabled: bool = False
-
-
-class CourierUpdate(BaseModel):
-    name: Optional[str] = None
-    max_capacity: Optional[float] = None
-    cross_warehouse_enabled: Optional[bool] = None
-    status: Optional[CourierStatus] = None
-    current_location: Optional[Location] = None
-
-
-class CourierResponse(BaseModel):
-    id: str
-    name: str
-    vehicle_type: VehicleType
-    max_capacity: float
-    current_location: Optional[Location] = None
-    home_warehouse_id: str
-    cross_warehouse_enabled: bool
-    status: CourierStatus
-    created_at: Optional[datetime] = None
-
-
 class Waypoint(BaseModel):
     location: Location
     type: WaypointType

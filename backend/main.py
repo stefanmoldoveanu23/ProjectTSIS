@@ -10,9 +10,8 @@ from utils.firestore import database
 from models.schemas import (
     WarehouseCreate, WarehouseResponse,
     PackageCreate, PackageUpdate, PackageResponse,
-    CourierCreate, CourierUpdate, CourierResponse,
     RouteResponse, OptimizationResult, ComparisonResult,
-    Location, PackageStatus, CourierStatus
+    Location, PackageStatus
 )
 from controllers import user_controller, courier_controller, manager_controller
 from optimizer.engine import optimize_routes, compare_algorithms, get_courier_route
@@ -193,103 +192,6 @@ def delete_package(package_id: str):
     
     doc_ref.delete()
     return {"message": "Package deleted successfully"}
-
-
-# ==================== Courier Endpoints ====================
-
-@app.post("/api/couriers", response_model=CourierResponse)
-def create_courier(courier: CourierCreate):
-    """Create a new courier."""
-    courier_data = {
-        "name": courier.name,
-        "max_capacity": courier.max_capacity,
-        "current_location": None,
-        "home_warehouse_id": courier.home_warehouse_id,
-        "cross_warehouse_enabled": courier.cross_warehouse_enabled,
-        "status": CourierStatus.AVAILABLE.value,
-        "created_at": datetime.now()
-    }
-    
-    doc_ref = database.collection("couriers").document()
-    doc_ref.set(courier_data)
-    
-    return CourierResponse(
-        id=doc_ref.id,
-        name=courier.name,
-        vehicle_type=courier.vehicle_type,
-        max_capacity=courier.max_capacity,
-        current_location=None,
-        home_warehouse_id=courier.home_warehouse_id,
-        cross_warehouse_enabled=courier.cross_warehouse_enabled,
-        status=CourierStatus.AVAILABLE,
-        created_at=courier_data["created_at"]
-    )
-
-
-@app.get("/api/couriers", response_model=List[CourierResponse])
-def list_couriers():
-    """List all couriers."""
-    couriers = []
-    docs = database.collection("couriers").stream()
-    
-    for doc in docs:
-        data = doc.to_dict()
-        current_loc = data.get("current_location")
-        
-        couriers.append(CourierResponse(
-            id=doc.id,
-            name=data.get("name"),
-            vehicle_type=data.get("vehicle_type", "car"),  # Default to car for backwards compatibility
-            max_capacity=data.get("max_capacity"),
-            current_location=Location(**current_loc) if current_loc else None,
-            home_warehouse_id=data.get("home_warehouse_id"),
-            cross_warehouse_enabled=data.get("cross_warehouse_enabled", False),
-            status=CourierStatus(data.get("status")),
-            created_at=data.get("created_at")
-        ))
-    
-    return couriers
-
-
-@app.patch("/api/couriers/{courier_id}", response_model=CourierResponse)
-def update_courier(courier_id: str, update: CourierUpdate):
-    """Update courier details."""
-    doc_ref = database.collection("couriers").document(courier_id)
-    doc = doc_ref.get()
-    
-    if not doc.exists:
-        raise HTTPException(status_code=404, detail="Courier not found")
-    
-    update_data = {}
-    if update.name:
-        update_data["name"] = update.name
-    if update.max_capacity:
-        update_data["max_capacity"] = update.max_capacity
-    if update.cross_warehouse_enabled is not None:
-        update_data["cross_warehouse_enabled"] = update.cross_warehouse_enabled
-    if update.status:
-        update_data["status"] = update.status.value
-    if update.current_location:
-        update_data["current_location"] = update.current_location.model_dump()
-    
-    doc_ref.update(update_data)
-    
-    # Return updated courier
-    updated_doc = doc_ref.get()
-    data = updated_doc.to_dict()
-    current_loc = data.get("current_location")
-    
-    return CourierResponse(
-        id=updated_doc.id,
-        name=data.get("name"),
-        vehicle_type=data.get("vehicle_type", "car"),
-        max_capacity=data.get("max_capacity"),
-        current_location=Location(**current_loc) if current_loc else None,
-        home_warehouse_id=data.get("home_warehouse_id"),
-        cross_warehouse_enabled=data.get("cross_warehouse_enabled", False),
-        status=CourierStatus(data.get("status")),
-        created_at=data.get("created_at")
-    )
 
 
 # ==================== Optimization Endpoints ====================

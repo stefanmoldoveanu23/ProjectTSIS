@@ -2,6 +2,15 @@ import os
 from services.user_service import add_user
 from models.user_models import NewUser
 
+def seed_user(user: NewUser):
+    try:
+        user_entry = user.into_entry()
+        user_entry.email_code = None
+
+        return add_user(user_entry)
+    except Exception as e:
+        print("Failed seeding user:", e)
+
 def seed_admin():
     admin = NewUser(
         name="admin",
@@ -9,11 +18,4 @@ def seed_admin():
         password=os.environ.get("ADMIN_PASSWORD"),
     )
 
-    try:
-        admin_entry = admin.into_entry()
-        admin_entry.email_code = None
-
-        add_user(admin_entry)
-        print("Added admin account successfully")
-    except Exception as e:
-        print("Failed seeding admin account:", e)
+    seed_user(admin)

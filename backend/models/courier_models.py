@@ -53,6 +53,12 @@ class NewCourier(user_models.NewUser):
             max_capacity=self.max_capacity,
         )
 
+class CourierUpdate(user_models.UserUpdate):
+    max_capacity: Optional[float] = None
+    cross_warehouse_enabled: Optional[bool] = None
+    status: Optional[CourierStatus] = None
+    current_location: Optional[Location] = None
+
 class Courier(user_models.User):
     vehicle_type: VehicleType
     max_capacity: float

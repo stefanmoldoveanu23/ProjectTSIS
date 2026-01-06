@@ -6,7 +6,7 @@ from utils.firestore import database
 
 logger = logging.getLogger(__name__)
 from models.schemas import (
-    PackageResponse, CourierResponse, RouteResponse, 
+    PackageResponse, RouteResponse,
     OptimizationResult, OptimizationMetrics, Waypoint,
     WaypointType, Location, PackageStatus, CourierStatus,
     ComparisonResult
@@ -14,6 +14,8 @@ from models.schemas import (
 from optimizer.assignment import assign_packages_to_couriers
 from optimizer.planner import get_shortest_path
 from utils.distance import calculate_route_distance
+
+from models.courier_models import Courier
 
 # Try to use realistic distances, fall back to Haversine if OSMnx unavailable
 try:
@@ -45,7 +47,7 @@ def optimize_routes(mode: str = "optimized") -> OptimizationResult:
 
 def _optimize_routes_internal(
     packages: List[PackageResponse],
-    couriers: List[CourierResponse],
+    couriers: List[Courier],
     warehouses: List[any],
     mode: str = "optimized",
     save_to_db: bool = True
@@ -152,7 +154,7 @@ def compare_algorithms() -> ComparisonResult:
 
 
 def _build_route_for_courier(
-    courier: CourierResponse, 
+    courier: Courier,
     packages: List[PackageResponse],
     warehouses_dict: Dict[str, any]
 ) -> RouteResponse:
@@ -181,7 +183,7 @@ def _build_route_for_courier(
 
 
 def _build_single_depot_route(
-    courier: CourierResponse,
+    courier: Courier,
     packages: List[PackageResponse],
     warehouses_dict: Dict[str, any],
     home_warehouse: any
@@ -252,7 +254,7 @@ def _build_single_depot_route(
 
 
 def _build_cross_warehouse_route(
-    courier: CourierResponse,
+    courier: Courier,
     packages: List[PackageResponse],
     warehouses_dict: Dict[str, any],
     home_warehouse: any
@@ -374,7 +376,7 @@ def _fetch_pending_packages() -> List[PackageResponse]:
     return packages
 
 
-def _fetch_available_couriers() -> List[CourierResponse]:
+def _fetch_available_couriers() -> List[Courier]:
     """Fetch all available couriers from Firestore."""
     couriers = []
     docs = database.collection("couriers").where("status", "==", "available").stream()
@@ -383,17 +385,7 @@ def _fetch_available_couriers() -> List[CourierResponse]:
         data = doc.to_dict()
         current_loc = data.get("current_location")
         
-        couriers.append(CourierResponse(
-            id=doc.id,
-            name=data.get("name"),
-            vehicle_type=data.get("vehicle_type", "car"),
-            max_capacity=data.get("max_capacity"),
-            current_location=Location(**current_loc) if current_loc else None,
-            home_warehouse_id=data.get("home_warehouse_id"),
-            cross_warehouse_enabled=data.get("cross_warehouse_enabled", False),
-            status=CourierStatus(data.get("status")),
-            created_at=data.get("created_at")
-        ))
+        couriers.append(Courier.from_document(data))
     
     return couriers
 

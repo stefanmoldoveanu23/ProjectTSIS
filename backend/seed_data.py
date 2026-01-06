@@ -6,6 +6,9 @@ Run with: python seed_data.py
 from utils.firestore import database
 from datetime import datetime
 
+from utils import seeder
+from models.courier_models import NewCourier
+
 # Bucharest coordinates for realistic demo data
 WAREHOUSES = [
     {
@@ -37,6 +40,7 @@ WAREHOUSES = [
 COURIERS = [
     {
         "name": "Ion Popescu",
+        "email": "ipopescu@projecttsis.com",
         "vehicle_type": "motorcycle",
         "max_capacity": 30.0,  # 30 kg - typical motorcycle delivery capacity
         "home_warehouse_id": None,  # Will be set to Nord
@@ -45,6 +49,7 @@ COURIERS = [
     },
     {
         "name": "Maria Ionescu",
+        "email": "mionescu@projecttsis.com",
         "vehicle_type": "car",
         "max_capacity": 200.0,  # 200 kg - typical car trunk capacity
         "home_warehouse_id": None,  # Will be set to Sud
@@ -53,6 +58,7 @@ COURIERS = [
     },
     {
         "name": "Andrei Georgescu",
+        "email": "ageorgescu@projecttsis.com",
         "vehicle_type": "van",
         "max_capacity": 1000.0,  # 1000 kg - 1 ton delivery van
         "home_warehouse_id": None,  # Will be set to Centru
@@ -61,6 +67,7 @@ COURIERS = [
     },
     {
         "name": "Elena Dumitrescu",
+        "email": "edumitrescu@projecttsis.com",
         "vehicle_type": "van",
         "max_capacity": 1000.0,  # 1 ton van
         "home_warehouse_id": None,  # Will be set to Nord
@@ -69,6 +76,7 @@ COURIERS = [
     },
     {
         "name": "Mihai Constantinescu",
+        "email": "mconstantinescu@projecttsis.com",
         "vehicle_type": "car",
         "max_capacity": 200.0,  # 200 kg car
         "home_warehouse_id": None,  # Will be set to Sud
@@ -113,7 +121,7 @@ def clear_collections():
     """Clear existing data from collections."""
     print("Clearing existing data...")
     
-    collections = ["warehouses", "packages", "couriers", "routes"]
+    collections = ["warehouses", "packages", "users", "routes"]
     for collection_name in collections:
         docs = database.collection(collection_name).stream()
         for doc in docs:
@@ -156,13 +164,14 @@ def seed_couriers(warehouse_ids):
         data = {
             **courier,
             "current_location": None,
-            "created_at": datetime.now()
+            "created_at": datetime.now(),
+            "password": "SeedPassword10!"
         }
-        doc_ref = database.collection("couriers").document()
-        doc_ref.set(data)
-        courier_ids.append(doc_ref.id)
+        courier_id = seeder.seed_user(NewCourier.model_validate(data))
+
+        courier_ids.append(courier_id)
         cross_warehouse = " (cross-warehouse)" if courier["cross_warehouse_enabled"] else ""
-        print(f"  ✓ Created: {courier['name']}{cross_warehouse} (ID: {doc_ref.id})")
+        print(f"  ✓ Created: {courier['name']}{cross_warehouse} (ID: {courier_id})")
     
     return courier_ids
 

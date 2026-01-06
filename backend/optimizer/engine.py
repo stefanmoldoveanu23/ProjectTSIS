@@ -16,6 +16,7 @@ from optimizer.planner import get_shortest_path
 from utils.distance import calculate_route_distance
 
 from models.courier_models import Courier
+from services import courier_service
 
 # Try to use realistic distances, fall back to Haversine if OSMnx unavailable
 try:
@@ -38,7 +39,7 @@ def optimize_routes(mode: str = "optimized") -> OptimizationResult:
     """
     # Fetch data from Firestore
     packages = _fetch_pending_packages()
-    couriers = _fetch_available_couriers()
+    couriers = courier_service.get_available_couriers()
     warehouses = _fetch_warehouses()
     
     # Run optimization and save to database
@@ -140,7 +141,7 @@ def compare_algorithms() -> ComparisonResult:
     """
     # Fetch data once
     packages = _fetch_pending_packages()
-    couriers = _fetch_available_couriers()
+    couriers = courier_service.get_available_couriers()
     warehouses = _fetch_warehouses()
     
     # Run both algorithms without saving to database
@@ -374,20 +375,6 @@ def _fetch_pending_packages() -> List[PackageResponse]:
         ))
     
     return packages
-
-
-def _fetch_available_couriers() -> List[Courier]:
-    """Fetch all available couriers from Firestore."""
-    couriers = []
-    docs = database.collection("couriers").where("status", "==", "available").stream()
-    
-    for doc in docs:
-        data = doc.to_dict()
-        current_loc = data.get("current_location")
-        
-        couriers.append(Courier.from_document(data))
-    
-    return couriers
 
 
 def _fetch_warehouses() -> List[any]:

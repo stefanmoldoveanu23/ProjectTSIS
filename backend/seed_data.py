@@ -8,6 +8,7 @@ from datetime import datetime
 
 from utils import seeder
 from models.courier_models import NewCourier
+from models.warehouse_models import NewWarehouse
 
 # Bucharest coordinates for realistic demo data
 WAREHOUSES = [
@@ -140,10 +141,9 @@ def seed_warehouses():
             **warehouse,
             "created_at": datetime.now()
         }
-        doc_ref = database.collection("warehouses").document()
-        doc_ref.set(data)
-        warehouse_ids.append(doc_ref.id)
-        print(f"  ✓ Created: {warehouse['name']} (ID: {doc_ref.id})")
+        warehouse_id = seeder.seed_warehouse(NewWarehouse.model_validate(data)).id
+        warehouse_ids.append(warehouse_id)
+        print(f"  ✓ Created: {warehouse['name']} (ID: {warehouse_id})")
     
     return warehouse_ids
 

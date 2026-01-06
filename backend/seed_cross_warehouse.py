@@ -18,6 +18,10 @@ Run with: python seed_cross_warehouse.py
 
 from utils.firestore import database
 from datetime import datetime
+from utils import seeder
+
+from models.warehouse_models import NewWarehouse
+from models.courier_models import NewCourier
 
 # Two warehouses for cross-warehouse testing
 WAREHOUSES = [
@@ -43,6 +47,7 @@ WAREHOUSES = [
 COURIERS = [
     {
         "name": "Cross-Warehouse Courier (Elena)",
+        "email": "elena@projecttsis.com",
         "vehicle_type": "van",
         "max_capacity": 1000.0,  # 1 ton van - enough for all packages
         "home_warehouse_id": None,  # Will be set to Nord
@@ -68,7 +73,7 @@ def clear_database():
     """Clear existing data from Firestore."""
     print("🗑️  Clearing existing data...")
     
-    collections = ["warehouses", "packages", "couriers", "routes"]
+    collections = ["warehouses", "packages", "users", "routes"]
     for collection_name in collections:
         docs = database.collection(collection_name).stream()
         count = 0
@@ -85,13 +90,13 @@ def seed_warehouses():
     warehouse_ids = []
     
     for warehouse in WAREHOUSES:
-        doc_ref = database.collection("warehouses").document()
-        doc_ref.set({
+        data = {
             **warehouse,
-            "created_at": datetime.utcnow()
-        })
-        warehouse_ids.append(doc_ref.id)
-        print(f"  ✓ Created: {warehouse['name']} (ID: {doc_ref.id})")
+            "created_at": datetime.now()
+        }
+        warehouse_id = seeder.seed_warehouse(NewWarehouse.model_validate(data)).id
+        warehouse_ids.append(warehouse_id)
+        print(f"  ✓ Created: {warehouse['name']} (ID: {warehouse_id})")
     
     return warehouse_ids
 
@@ -105,13 +110,15 @@ def seed_couriers(warehouse_ids):
     COURIERS[0]["home_warehouse_id"] = warehouse_ids[0]
     
     for courier in COURIERS:
-        doc_ref = database.collection("couriers").document()
-        doc_ref.set({
+        data = {
             **courier,
             "current_location": None,
-            "created_at": datetime.utcnow()
-        })
-        courier_ids.append(doc_ref.id)
+            "created_at": datetime.now(),
+            "password": "SeedPassword10!"
+        }
+        courier_id = seeder.seed_user(NewCourier.model_validate(data))
+
+        courier_ids.append(courier_id)
         print(f"  ✓ Created: {courier['name']}")
         print(f"    - Home: {courier['home_warehouse_id'][:8]}... (Nord)")
         print(f"    - Cross-warehouse: {courier['cross_warehouse_enabled']}")
@@ -136,7 +143,7 @@ def seed_packages(warehouse_ids):
             "weight": pkg["weight"],
             "status": "pending",
             "assigned_courier_id": None,
-            "created_at": datetime.utcnow()
+            "created_at": datetime.now()
         })
         package_ids.append(doc_ref.id)
         print(f"  ✓ Package from {warehouse_name}: {pkg['weight']} kg -> {pkg['destination']['address']}")

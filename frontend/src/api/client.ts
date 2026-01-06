@@ -23,17 +23,17 @@ const apiClient = axios.create({
 // Warehouse API
 export const warehouseApi = {
 	create: async (data: WarehouseCreate): Promise<Warehouse> => {
-		const response = await apiClient.post("/api/warehouses", data);
+		const response = await apiClient.post("/warehouses", data);
 		return response.data;
 	},
 
 	list: async (): Promise<Warehouse[]> => {
-		const response = await apiClient.get("/api/warehouses");
+		const response = await apiClient.get("/warehouses");
 		return response.data;
 	},
 
 	get: async (id: string): Promise<Warehouse> => {
-		const response = await apiClient.get(`/api/warehouses/${id}`);
+		const response = await apiClient.get(`/warehouses/${id}`);
 		return response.data;
 	},
 };

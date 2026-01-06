@@ -33,19 +33,6 @@ class WaypointType(str, Enum):
     DELIVERY = "delivery"
 
 
-# Request/Response Models
-class WarehouseCreate(BaseModel):
-    name: str
-    location: Location
-
-
-class WarehouseResponse(BaseModel):
-    id: str
-    name: str
-    location: Location
-    created_at: Optional[datetime] = None
-
-
 class PackageCreate(BaseModel):
     warehouse_id: str
     destination: Location

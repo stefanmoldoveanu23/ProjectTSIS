@@ -1,18 +1,11 @@
 from typing import Optional
 from enum import StrEnum
-
 from pydantic import Field
 
 from models import user_models
-from models.base_model import BaseModel
-
 from models.user_models import UserType
+from models.optimizer_models import Location
 
-
-class Location(BaseModel):
-    lat: float
-    lng: float
-    address: Optional[str] = None
 
 class VehicleType(StrEnum):
     MOTORCYCLE = "motorcycle"
@@ -52,6 +45,12 @@ class NewCourier(user_models.NewUser):
             status=CourierStatus.AVAILABLE,
             max_capacity=self.max_capacity,
         )
+
+class CourierUpdate(user_models.UserUpdate):
+    max_capacity: Optional[float] = None
+    cross_warehouse_enabled: Optional[bool] = None
+    status: Optional[CourierStatus] = None
+    current_location: Optional[Location] = None
 
 class Courier(user_models.User):
     vehicle_type: VehicleType

@@ -16,6 +16,9 @@ class NewManager(user_models.NewUser):
             email_code=user_entry.email_code,
         )
 
+class ManagerUpdate(user_models.UserUpdate):
+    pass
+
 class Manager(user_models.User):
     @staticmethod
     def class_user_type() -> UserType:

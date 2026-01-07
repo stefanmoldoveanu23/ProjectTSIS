@@ -15,6 +15,8 @@ class BaseModel(pydantic.BaseModel):
 
     def into_document(self) -> dict:
         dictionary = self.model_dump()
-        del dictionary["id"]
+        if "id" in dictionary:
+            del dictionary["id"]
+        dictionary = { k: v for (k, v) in dictionary.items() if v is not None }
 
         return dictionary

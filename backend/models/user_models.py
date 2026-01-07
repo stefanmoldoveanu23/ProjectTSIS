@@ -1,11 +1,12 @@
 import string
-from typing import Optional, Self
+from typing import Optional
 import bcrypt
 import secrets
 
 from models.base_model import BaseModel
 from pydantic import EmailStr, field_validator
 from enum import IntEnum
+
 
 class UserType(IntEnum):
     ADMIN = 0
@@ -54,6 +55,9 @@ class NewUser(BaseModel):
             user_type=UserType.ADMIN,
             email_code="".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(32))
         )
+
+class UserUpdate(BaseModel):
+    name: Optional[str] = None
 
 class LogInUser(BaseModel):
     email: EmailStr

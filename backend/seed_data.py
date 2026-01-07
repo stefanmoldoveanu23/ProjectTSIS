@@ -2,9 +2,13 @@
 Seed script to populate Firestore with sample data for testing.
 Run with: python seed_data.py
 """
-
+from models.package_models import NewPackage
 from utils.firestore import database
 from datetime import datetime
+
+from utils import seeder
+from models.courier_models import NewCourier
+from models.warehouse_models import NewWarehouse
 
 # Bucharest coordinates for realistic demo data
 WAREHOUSES = [
@@ -37,6 +41,7 @@ WAREHOUSES = [
 COURIERS = [
     {
         "name": "Ion Popescu",
+        "email": "ipopescu@projecttsis.com",
         "vehicle_type": "motorcycle",
         "max_capacity": 30.0,  # 30 kg - typical motorcycle delivery capacity
         "home_warehouse_id": None,  # Will be set to Nord
@@ -45,6 +50,7 @@ COURIERS = [
     },
     {
         "name": "Maria Ionescu",
+        "email": "mionescu@projecttsis.com",
         "vehicle_type": "car",
         "max_capacity": 200.0,  # 200 kg - typical car trunk capacity
         "home_warehouse_id": None,  # Will be set to Sud
@@ -53,6 +59,7 @@ COURIERS = [
     },
     {
         "name": "Andrei Georgescu",
+        "email": "ageorgescu@projecttsis.com",
         "vehicle_type": "van",
         "max_capacity": 1000.0,  # 1000 kg - 1 ton delivery van
         "home_warehouse_id": None,  # Will be set to Centru
@@ -61,6 +68,7 @@ COURIERS = [
     },
     {
         "name": "Elena Dumitrescu",
+        "email": "edumitrescu@projecttsis.com",
         "vehicle_type": "van",
         "max_capacity": 1000.0,  # 1 ton van
         "home_warehouse_id": None,  # Will be set to Nord
@@ -69,6 +77,7 @@ COURIERS = [
     },
     {
         "name": "Mihai Constantinescu",
+        "email": "mconstantinescu@projecttsis.com",
         "vehicle_type": "car",
         "max_capacity": 200.0,  # 200 kg car
         "home_warehouse_id": None,  # Will be set to Sud
@@ -113,7 +122,7 @@ def clear_collections():
     """Clear existing data from collections (creates collections if they don't exist)."""
     print("Clearing existing data...")
     
-    collections = ["warehouses", "packages", "couriers", "routes"]
+    collections = ["warehouses", "packages", "users", "routes"]
     for collection_name in collections:
         try:
             docs = database.collection(collection_name).stream()
@@ -136,10 +145,9 @@ def seed_warehouses():
             **warehouse,
             "created_at": datetime.now()
         }
-        doc_ref = database.collection("warehouses").document()
-        doc_ref.set(data)
-        warehouse_ids.append(doc_ref.id)
-        print(f"  ✓ Created: {warehouse['name']} (ID: {doc_ref.id})")
+        warehouse_id = seeder.seed_warehouse(NewWarehouse.model_validate(data)).id
+        warehouse_ids.append(warehouse_id)
+        print(f"  ✓ Created: {warehouse['name']} (ID: {warehouse_id})")
     
     return warehouse_ids
 
@@ -160,13 +168,14 @@ def seed_couriers(warehouse_ids):
         data = {
             **courier,
             "current_location": None,
-            "created_at": datetime.now()
+            "created_at": datetime.now(),
+            "password": "SeedPassword10!"
         }
-        doc_ref = database.collection("couriers").document()
-        doc_ref.set(data)
-        courier_ids.append(doc_ref.id)
+        courier_id = seeder.seed_user(NewCourier.model_validate(data))
+
+        courier_ids.append(courier_id)
         cross_warehouse = " (cross-warehouse)" if courier["cross_warehouse_enabled"] else ""
-        print(f"  ✓ Created: {courier['name']}{cross_warehouse} (ID: {doc_ref.id})")
+        print(f"  ✓ Created: {courier['name']}{cross_warehouse} (ID: {courier_id})")
     
     return courier_ids
 
@@ -181,13 +190,9 @@ def seed_packages(warehouse_ids):
             "warehouse_id": warehouse_ids[pkg["warehouse_idx"]],
             "destination": pkg["destination"],
             "weight": pkg["weight"],
-            "status": "pending",
-            "assigned_courier_id": None,
             "created_at": datetime.now()
         }
-        doc_ref = database.collection("packages").document()
-        doc_ref.set(data)
-        package_ids.append(doc_ref.id)
+        package_ids.append(seeder.seed_package(NewPackage.model_validate(data)).id)
     
     print(f"  ✓ Created {len(package_ids)} packages")
     return package_ids
@@ -216,7 +221,7 @@ def main():
     print(f"  - {len(package_ids)} packages")
     print("\nYou can now:")
     print("  1. Start the backend: uvicorn main:app --reload")
-    print("  2. Call POST /api/optimize to generate routes")
+    print("  2. Call POST /optimizer to generate routes")
     print("  3. View routes in the frontend")
     print()
 

@@ -110,16 +110,20 @@ PACKAGES = [
 
 
 def clear_collections():
-    """Clear existing data from collections."""
+    """Clear existing data from collections (creates collections if they don't exist)."""
     print("Clearing existing data...")
     
     collections = ["warehouses", "packages", "couriers", "routes"]
     for collection_name in collections:
-        docs = database.collection(collection_name).stream()
-        for doc in docs:
-            doc.reference.delete()
-    
-    print("✓ Cleared all collections")
+        try:
+            docs = database.collection(collection_name).stream()
+            count = 0
+            for doc in docs:
+                doc.reference.delete()
+                count += 1
+            print(f"  ✓ Cleared {count} documents from {collection_name}")
+        except Exception as e:
+            print(f"  ℹ️  Collection '{collection_name}' doesn't exist yet (will be created)")
 
 
 def seed_warehouses():
@@ -218,5 +222,7 @@ def main():
 
 
 if __name__ == "__main__":
+    from utils import seeder
+    seeder.seed_admin()
     main()
 

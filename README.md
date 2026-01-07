@@ -620,11 +620,11 @@ curl -X POST http://localhost:8000/api/optimize
 
 ```python
 # In Python console:
-from database.firestore import db
+from utils.firestore import database
 
 # Delete all collections
 for collection in ['warehouses', 'packages', 'couriers', 'routes']:
-    docs = db.collection(collection).stream()
+    docs = database.collection(collection).stream()
     for doc in docs:
         doc.reference.delete()
 

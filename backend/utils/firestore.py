@@ -1,8 +1,7 @@
 import os
-from dotenvy import load_env, read_file
 import firebase_admin
 from firebase_admin import firestore
-
+from dotenvy import load_env, read_file
 load_env(read_file('.env'))
 
 firebase_config_path = os.environ.get('FIREBASE_CONFIG_PATH')

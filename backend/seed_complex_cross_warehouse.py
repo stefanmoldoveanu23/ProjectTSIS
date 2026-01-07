@@ -13,9 +13,13 @@ Expected scenarios:
 
 Run with: python seed_complex_cross_warehouse.py
 """
-
-from database.firestore import database
+from models.package_models import NewPackage
+from utils.firestore import database
 from datetime import datetime
+from utils import seeder
+
+from models.warehouse_models import NewWarehouse
+from models.courier_models import NewCourier
 
 # Three warehouses across Bucharest
 WAREHOUSES = [
@@ -50,6 +54,7 @@ COURIERS = [
     # Single-warehouse couriers
     {
         "name": "Ion Popescu (Nord Only)",
+        "email": "ipopescu@projecttsis.com",
         "vehicle_type": "motorcycle",
         "max_capacity": 30.0,
         "home_warehouse_id": None,  # Will be set to Nord
@@ -58,6 +63,7 @@ COURIERS = [
     },
     {
         "name": "Maria Ionescu (Sud Only)",
+        "email": "mionescu@projecttsis.com",
         "vehicle_type": "car",
         "max_capacity": 200.0,
         "home_warehouse_id": None,  # Will be set to Sud
@@ -67,6 +73,7 @@ COURIERS = [
     # Cross-warehouse couriers
     {
         "name": "Elena Dumitrescu (Cross-Warehouse Van)",
+        "email": "edumitrescu@projecttsis.com",
         "vehicle_type": "van",
         "max_capacity": 1000.0,
         "home_warehouse_id": None,  # Will be set to Nord
@@ -75,6 +82,7 @@ COURIERS = [
     },
     {
         "name": "Andrei Georgescu (Cross-Warehouse Car)",
+        "email": "ageorgescu@projecttsis.com",
         "vehicle_type": "car",
         "max_capacity": 200.0,
         "home_warehouse_id": None,  # Will be set to Centru
@@ -83,6 +91,7 @@ COURIERS = [
     },
     {
         "name": "Mihai Constantinescu (Cross-Warehouse Van)",
+        "email": "mconstantinescu@projecttsis.com",
         "vehicle_type": "van",
         "max_capacity": 1000.0,
         "home_warehouse_id": None,  # Will be set to Sud
@@ -127,18 +136,20 @@ PACKAGES = [
 
 
 def clear_database():
-    """Clear existing data from Firestore."""
+    """Clear existing data from Firestore (creates collections if they don't exist)."""
     print("🗑️  Clearing existing data...")
     
-    collections = ["warehouses", "packages", "couriers", "routes"]
+    collections = ["warehouses", "packages", "users", "routes"]
     for collection_name in collections:
-        docs = database.collection(collection_name).stream()
-        count = 0
-        for doc in docs:
-            doc.reference.delete()
-            count += 1
-        if count > 0:
-            print(f"  ✓ Deleted {count} documents from {collection_name}")
+        try:
+            docs = database.collection(collection_name).stream()
+            count = 0
+            for doc in docs:
+                doc.reference.delete()
+                count += 1
+            print(f"  ✓ Cleared {count} documents from {collection_name}")
+        except Exception as e:
+            print(f"  ℹ️  Collection '{collection_name}' doesn't exist yet (will be created)")
 
 
 def seed_warehouses():
@@ -147,13 +158,13 @@ def seed_warehouses():
     warehouse_ids = []
     
     for warehouse in WAREHOUSES:
-        doc_ref = database.collection("warehouses").document()
-        doc_ref.set({
+        data = {
             **warehouse,
-            "created_at": datetime.utcnow()
-        })
-        warehouse_ids.append(doc_ref.id)
-        print(f"  ✓ Created: {warehouse['name']} (ID: {doc_ref.id[:8]}...)")
+            "created_at": datetime.now()
+        }
+        warehouse_id = seeder.seed_warehouse(NewWarehouse.model_validate(data)).id
+        warehouse_ids.append(warehouse_id)
+        print(f"  ✓ Created: {warehouse['name']} (ID: {warehouse_id})")
     
     return warehouse_ids
 
@@ -171,15 +182,16 @@ def seed_couriers(warehouse_ids):
     COURIERS[4]["home_warehouse_id"] = warehouse_ids[1]  # Sud (cross-warehouse)
     
     for courier in COURIERS:
-        doc_ref = database.collection("couriers").document()
-        doc_ref.set({
+        data = {
             **courier,
             "current_location": None,
-            "created_at": datetime.utcnow()
-        })
-        courier_ids.append(doc_ref.id)
-        
-        cross_label = " (CROSS-WAREHOUSE)" if courier['cross_warehouse_enabled'] else ""
+            "created_at": datetime.now(),
+            "password": "SeedPassword10!"
+        }
+        courier_id = seeder.seed_user(NewCourier.model_validate(data))
+
+        courier_ids.append(courier_id)
+        cross_label = " (cross-warehouse)" if courier["cross_warehouse_enabled"] else ""
         print(f"  ✓ {courier['name']}{cross_label}")
         print(f"    - Vehicle: {courier['vehicle_type']}, Capacity: {courier['max_capacity']} kg")
     
@@ -195,18 +207,14 @@ def seed_packages(warehouse_ids):
     
     for pkg in PACKAGES:
         warehouse_id = warehouse_ids[pkg["warehouse_idx"]]
-        warehouse_name = WAREHOUSES[pkg["warehouse_idx"]]["name"]
-        
-        doc_ref = database.collection("packages").document()
-        doc_ref.set({
+        data = {
             "warehouse_id": warehouse_id,
             "destination": pkg["destination"],
             "weight": pkg["weight"],
-            "status": "pending",
-            "assigned_courier_id": None,
-            "created_at": datetime.utcnow()
-        })
-        package_ids.append(doc_ref.id)
+            "created_at": datetime.now()
+        }
+
+        package_ids.append(seeder.seed_package(NewPackage.model_validate(data)).id)
         packages_by_warehouse[pkg["warehouse_idx"]].append(pkg)
     
     print(f"  Total: {len(package_ids)} packages created")
@@ -253,12 +261,14 @@ def main():
     print("    - Cross-warehouse: Home → Deliveries → Other Warehouse(s) → Deliveries → Home")
     
     print("\n🚀 Next steps:")
-    print("  1. Run optimization: POST http://localhost:8000/api/optimize")
+    print("  1. Run optimization: POST http://localhost:8000/optimizer")
     print("  2. View routes in the frontend")
     print("  3. Verify cross-warehouse couriers have ORANGE warehouse pickup markers")
     print("\n")
 
 
 if __name__ == "__main__":
+    from utils import seeder
     main()
+    seeder.seed_test_users()
 

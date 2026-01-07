@@ -1,11 +1,11 @@
 from typing import List, Dict
-from models.schemas import PackageResponse, PackageStatus, CourierStatus
-from models.courier_models import Courier
+from models.courier_models import Courier, CourierStatus
+from models.package_models import Package, PackageStatus
 import random
 
 
 def assign_packages_to_couriers(
-    packages: List[PackageResponse], 
+    packages: List[Package],
     couriers: List[Courier],
     mode: str = "optimized"
 ) -> Dict[str, List[str]]:
@@ -27,7 +27,7 @@ def assign_packages_to_couriers(
 
 
 def _optimized_assignment(
-    packages: List[PackageResponse], 
+    packages: List[Package],
     couriers: List[Courier]
 ) -> Dict[str, List[str]]:
     """
@@ -44,7 +44,7 @@ def _optimized_assignment(
     courier_loads: Dict[str, float] = {courier.id: 0.0 for courier in available_couriers}
     
     # Group packages by warehouse for single-depot couriers
-    packages_by_warehouse: Dict[str, List[PackageResponse]] = {}
+    packages_by_warehouse: Dict[str, List[Package]] = {}
     for pkg in packages:
         if pkg.status == PackageStatus.PENDING:
             if pkg.warehouse_id not in packages_by_warehouse:
@@ -101,7 +101,7 @@ def _optimized_assignment(
 
 
 def _naive_assignment(
-    packages: List[PackageResponse], 
+    packages: List[Package],
     couriers: List[Courier]
 ) -> Dict[str, List[str]]:
     """

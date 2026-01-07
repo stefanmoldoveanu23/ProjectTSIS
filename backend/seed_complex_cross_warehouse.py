@@ -13,7 +13,7 @@ Expected scenarios:
 
 Run with: python seed_complex_cross_warehouse.py
 """
-
+from models.package_models import NewPackage
 from utils.firestore import database
 from datetime import datetime
 from utils import seeder
@@ -205,18 +205,14 @@ def seed_packages(warehouse_ids):
     
     for pkg in PACKAGES:
         warehouse_id = warehouse_ids[pkg["warehouse_idx"]]
-        warehouse_name = WAREHOUSES[pkg["warehouse_idx"]]["name"]
-        
-        doc_ref = database.collection("packages").document()
-        doc_ref.set({
+        data = {
             "warehouse_id": warehouse_id,
             "destination": pkg["destination"],
             "weight": pkg["weight"],
-            "status": "pending",
-            "assigned_courier_id": None,
             "created_at": datetime.now()
-        })
-        package_ids.append(doc_ref.id)
+        }
+
+        package_ids.append(seeder.seed_package(NewPackage.model_validate(data)).id)
         packages_by_warehouse[pkg["warehouse_idx"]].append(pkg)
     
     print(f"  Total: {len(package_ids)} packages created")

@@ -15,7 +15,7 @@ Expected behavior:
 
 Run with: python seed_cross_warehouse.py
 """
-
+from models.package_models import NewPackage
 from utils.firestore import database
 from datetime import datetime
 from utils import seeder
@@ -136,16 +136,13 @@ def seed_packages(warehouse_ids):
         warehouse_id = warehouse_ids[pkg["warehouse_idx"]]
         warehouse_name = WAREHOUSES[pkg["warehouse_idx"]]["name"]
         
-        doc_ref = database.collection("packages").document()
-        doc_ref.set({
+        data = {
             "warehouse_id": warehouse_id,
             "destination": pkg["destination"],
             "weight": pkg["weight"],
-            "status": "pending",
-            "assigned_courier_id": None,
             "created_at": datetime.now()
-        })
-        package_ids.append(doc_ref.id)
+        }
+        package_ids.append(seeder.seed_package(NewPackage.model_validate(data)).id)
         print(f"  ✓ Package from {warehouse_name}: {pkg['weight']} kg -> {pkg['destination']['address']}")
     
     print(f"\n  Total: {len(package_ids)} packages")

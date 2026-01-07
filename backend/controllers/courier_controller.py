@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
-from typing import Annotated, List
+from fastapi import APIRouter, HTTPException
+from typing import List
 
+from models.optimizer_models import Route
 from models.courier_models import NewCourier, Courier, CourierUpdate
 from models.user_models import UserType
-from services import user_service
-from utils.jwt_utils import decode_user
+from services import user_service, courier_service
 
 router = APIRouter(prefix="/couriers", tags=["couriers"])
 
@@ -23,6 +23,9 @@ def get_couriers():
 def update_courier(courier_id: str, courier: CourierUpdate):
     return user_service.update_user(courier_id, courier)
 
-@router.get("/authorized")
-def authorized(courier: Annotated[Courier, Depends(decode_user(Courier))]):
-    print(courier)
+@router.get("/{courier_id}/route", response_model=Route)
+def get_courier_route(courier_id: str):
+    try:
+        return courier_service.get_courier_route(courier_id)
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e))

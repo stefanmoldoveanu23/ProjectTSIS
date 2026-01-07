@@ -1,15 +1,10 @@
 import time
 import logging
 from typing import List, Dict
-from datetime import datetime
 
 from utils.firestore import database
 
 logger = logging.getLogger(__name__)
-from models.schemas import (
-    RouteResponse, OptimizationResult, OptimizationMetrics, Waypoint,
-    WaypointType, Location, ComparisonResult
-)
 from optimizer.assignment import assign_packages_to_couriers
 from optimizer.planner import get_shortest_path
 from utils.distance import calculate_route_distance
@@ -17,6 +12,8 @@ from utils.distance import calculate_route_distance
 from models.courier_models import Courier
 from models.package_models import Package, PackageStatus, PackageUpdate
 from models.warehouse_models import Warehouse
+from models.optimizer_models import Route, OptimizationResult, OptimizationMetrics, ComparisonResult, Location, Waypoint, WaypointType
+
 from services import courier_service, package_service, warehouse_service
 
 # Try to use realistic distances, fall back to Haversine if OSMnx unavailable
@@ -159,7 +156,7 @@ def _build_route_for_courier(
     courier: Courier,
     packages: List[Package],
     warehouses_dict: Dict[str, Warehouse]
-) -> RouteResponse | None:
+) -> Route | None:
     """
     Build optimized route for a courier with assigned packages.
     Handles both single-warehouse and cross-warehouse couriers.
@@ -188,7 +185,7 @@ def _build_single_depot_route(
     courier: Courier,
     packages: List[Package],
     home_warehouse: Warehouse
-) -> RouteResponse:
+) -> Route:
     """
     Build route starting from single warehouse with only deliveries.
     """
@@ -241,14 +238,13 @@ def _build_single_depot_route(
     # Estimate time (assume average speed of 30 km/h in city)
     estimated_time = (total_distance / 30.0) * 60  # minutes
     
-    route = RouteResponse(
+    route = Route(
         id=f"route_{courier.id}_{int(time.time())}",
         courier_id=courier.id,
         package_ids=[pkg.id for pkg in packages],
         waypoints=waypoints,
         total_distance=total_distance,
-        estimated_time=estimated_time,
-        created_at=datetime.now()
+        estimated_time=estimated_time
     )
     
     return route
@@ -259,7 +255,7 @@ def _build_cross_warehouse_route(
     packages: List[Package],
     warehouses_dict: Dict[str, Warehouse],
     home_warehouse: Warehouse
-) -> RouteResponse:
+) -> Route:
     """
     Build route for cross-warehouse courier with packages from multiple warehouses.
     Route includes warehouse stops to pick up packages.
@@ -344,20 +340,19 @@ def _build_cross_warehouse_route(
     warehouse_stops = sum(1 for w in waypoints if w.type == WaypointType.WAREHOUSE)
     estimated_time = (total_distance / 30.0) * 60 + (warehouse_stops * 5)  # minutes
     
-    route = RouteResponse(
+    route = Route(
         id=f"route_{courier.id}_{int(time.time())}",
         courier_id=courier.id,
         package_ids=[pkg.id for pkg in packages],
         waypoints=waypoints,
         total_distance=total_distance,
-        estimated_time=estimated_time,
-        created_at=datetime.now()
+        estimated_time=estimated_time
     )
     
     return route
 
 
-def _save_route(route: RouteResponse):
+def _save_route(route: Route):
     """Save route to Firestore."""
     route_data = {
         "courier_id": route.courier_id,
@@ -365,30 +360,7 @@ def _save_route(route: RouteResponse):
         "waypoints": [w.model_dump() for w in route.waypoints],
         "total_distance": route.total_distance,
         "estimated_time": route.estimated_time,
-        "created_at": route.created_at
     }
     database.collection("routes").document(route.id).set(route_data)
 
-
-def get_courier_route(courier_id: str) -> RouteResponse | None:
-    """Get the current route for a courier."""
-    # Get most recent route for this courier
-    docs = (database.collection("routes")
-            .where("courier_id", "==", courier_id)
-            .limit(1)
-            .stream())
-    
-    for doc in docs:
-        data = doc.to_dict()
-        return RouteResponse(
-            id=doc.id,
-            courier_id=data.get("courier_id"),
-            package_ids=data.get("package_ids"),
-            waypoints=[Waypoint(**w) for w in data.get("waypoints", [])],
-            total_distance=data.get("total_distance"),
-            estimated_time=data.get("estimated_time"),
-            created_at=data.get("created_at")
-        )
-    
-    return None
 

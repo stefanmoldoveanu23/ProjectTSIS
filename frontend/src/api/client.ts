@@ -106,7 +106,7 @@ export const courierApi = {
 		id: string,
 		data: { cross_warehouse_enabled?: boolean; status?: string }
 	): Promise<Courier> => {
-		const response = await apiClient.patch(`/api/couriers/${id}`, data);
+		const response = await apiClient.patch(`/couriers/${id}`, data);
 		return response.data;
 	},
 };
@@ -114,17 +114,17 @@ export const courierApi = {
 // Optimization API
 export const optimizationApi = {
 	optimize: async (): Promise<OptimizationResult> => {
-		const response = await apiClient.post("/api/optimize");
+		const response = await apiClient.post("/optimizer");
 		return response.data;
 	},
 
 	compare: async (): Promise<ComparisonResult> => {
-		const response = await apiClient.post("/api/optimize/compare");
+		const response = await apiClient.post("/optimizer/comparison");
 		return response.data;
 	},
 
 	getRoute: async (courierId: string): Promise<Route> => {
-		const response = await apiClient.get(`/api/routes/${courierId}`);
+		const response = await apiClient.get(`/couriers/${courierId}/routes`);
 		return response.data;
 	},
 };

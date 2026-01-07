@@ -1,16 +1,14 @@
-from pydantic import BaseModel
+from enum import StrEnum
 from typing import Optional, List
-from datetime import datetime
-from enum import Enum
 
+from models.base_model import BaseModel
 
 class Location(BaseModel):
     lat: float
     lng: float
     address: Optional[str] = None
 
-
-class WaypointType(str, Enum):
+class WaypointType(StrEnum):
     WAREHOUSE = "warehouse"
     DELIVERY = "delivery"
 
@@ -22,14 +20,13 @@ class Waypoint(BaseModel):
     warehouse_id: Optional[str] = None
 
 
-class RouteResponse(BaseModel):
+class Route(BaseModel):
     id: str
     courier_id: str
     package_ids: List[str]
     waypoints: List[Waypoint]
     total_distance: float
     estimated_time: float
-    created_at: Optional[datetime] = None
 
 
 class OptimizationMetrics(BaseModel):
@@ -41,7 +38,7 @@ class OptimizationMetrics(BaseModel):
 
 
 class OptimizationResult(BaseModel):
-    routes: List[RouteResponse]
+    routes: List[Route]
     metrics: OptimizationMetrics
     assignment_summary: dict[str, List[str]]  # courier_id -> package_ids
 
@@ -49,4 +46,3 @@ class OptimizationResult(BaseModel):
 class ComparisonResult(BaseModel):
     naive: OptimizationResult
     optimized: OptimizationResult
-

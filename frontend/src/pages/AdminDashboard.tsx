@@ -32,7 +32,7 @@ const AdminDashboard = () => {
 				const routePromises = couriers.map(async (courier) => {
 					try {
 						const response = await fetch(
-							`http://localhost:8000/api/routes/${courier.id}`
+							`http://localhost:8000/couriers/${courier.id}/route`
 						);
 						if (response.ok) {
 							return await response.json();

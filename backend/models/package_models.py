@@ -3,7 +3,7 @@ from pydantic import Field
 from enum import StrEnum
 
 from models.base_model import BaseModel
-from models.courier_models import Location
+from models.optimizer_models import Location
 
 class PackageStatus(StrEnum):
     PENDING = "pending"

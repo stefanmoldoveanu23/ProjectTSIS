@@ -1,7 +1,7 @@
 from pydantic import field_validator
 
 from models.base_model import BaseModel
-from models.courier_models import Location
+from models.optimizer_models import Location
 
 class NewWarehouse(BaseModel):
     name: str

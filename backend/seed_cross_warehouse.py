@@ -185,8 +185,8 @@ def main():
     print("  6. Return to Nord warehouse (home)")
     
     print("\n🚀 Next steps:")
-    print("  1. Run optimization: POST http://localhost:8000/api/optimize")
-    print("  2. Check courier route: GET http://localhost:8000/api/optimize/courier/{courier_id}")
+    print("  1. Run optimization: POST http://localhost:8000/optimizer")
+    print("  2. Check courier route: GET http://localhost:8000/couriers/{courier_id}/route")
     print("  3. Verify route includes BOTH warehouse stops")
     print("\n")
 

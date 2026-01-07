@@ -13,7 +13,13 @@ def create_user(user: NewUser):
     user_entry = user.into_entry()
 
     add_user(user_entry)
-    send_verification_email(user_entry)
+    
+    # Try to send verification email, but don't fail if SMTP is not configured
+    try:
+        send_verification_email(user_entry)
+    except Exception as e:
+        print(f"⚠️  Could not send verification email: {e}")
+        print(f"ℹ️  User created but email verification is disabled")
 
 def add_user(user: UserEntry):
     if get_user_by_email(user.email) is not None:
@@ -55,7 +61,7 @@ def send_verification_email(user: UserEntry):
     if user.email_code is None:
         return
 
-    link = f"http://{os.environ.get("HOST")}:{os.environ.get("PORT")}/users/verification/{user.email_code}"
+    link = f"http://{os.environ.get("HOST")}:{os.environ.get("PORT")}/users/verify/{user.email_code}"
     smtp.send_email(
         user.email,
         "E-mail verification for Project TSIS",

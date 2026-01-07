@@ -263,6 +263,6 @@ def main():
 
 if __name__ == "__main__":
     from utils import seeder
-    seeder.seed_admin()
     main()
+    seeder.seed_test_users()
 

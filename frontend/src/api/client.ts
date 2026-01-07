@@ -20,6 +20,28 @@ const apiClient = axios.create({
 	},
 });
 
+// Add auth token to all requests
+apiClient.interceptors.request.use((config) => {
+	const token = localStorage.getItem('auth_token');
+	if (token) {
+		config.headers.Authorization = `Bearer ${token}`;
+	}
+	return config;
+});
+
+// Handle 403 errors by clearing token and redirecting to login
+apiClient.interceptors.response.use(
+	(response) => response,
+	(error) => {
+		if (error.response?.status === 403) {
+			// Token is invalid or user doesn't have permission
+			localStorage.removeItem('auth_token');
+			window.location.href = '/login';
+		}
+		return Promise.reject(error);
+	}
+);
+
 // Warehouse API
 export const warehouseApi = {
 	create: async (data: WarehouseCreate): Promise<Warehouse> => {

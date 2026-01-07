@@ -23,7 +23,7 @@ def get_couriers():
 def update_courier(courier_id: str, courier: CourierUpdate):
     return user_service.update_user(courier_id, courier)
 
-@router.get("/{courier_id}/route", response_model=Route)
+@router.get("/{courier_id}/routes", response_model=Route)
 def get_courier_route(courier_id: str):
     try:
         return courier_service.get_courier_route(courier_id)

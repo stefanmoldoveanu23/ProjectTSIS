@@ -55,8 +55,8 @@ const ComparisonView = () => {
 							color: "#1e40af",
 						}}
 					>
-						Optimizing routes with OPT-ENHSP... This may take 10-20
-						seconds for optimal solutions.
+						Optimizing routes... This may take 10-20 seconds for
+						optimal solutions.
 					</div>
 				)}
 				{compareMutation.isError && (

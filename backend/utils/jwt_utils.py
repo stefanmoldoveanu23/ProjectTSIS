@@ -19,7 +19,7 @@ def decode_user(user_type):
             return None
 
         if isinstance(user_type, list):
-            if user.user_type in list(map(lambda x: x.user_type(), user_type)):
+            if user.user_type in list(map(lambda x: x.class_user_type(), user_type)):
                 return user
             else:
                 raise HTTPException(status_code=403, detail="User is not authorized")
@@ -34,7 +34,7 @@ def decode_user(user_type):
 def encode_user(user: dict):
     payload = {
         "user": user,
-        "expires": time.time() + 600
+        "expires": time.time() + 86400  # 24 hours (was 600 = 10 minutes)
     }
 
     token = jwt.encode(payload, os.environ["JWT_SECRET"], algorithm=os.environ["JWT_ALGORITHM"])

@@ -13,8 +13,6 @@ from controllers import (
 )
 from optimizer.engine import optimize_routes, compare_algorithms, get_courier_route
 
-from utils import seeder
-
 app = FastAPI(title="Multi-Depot Delivery Optimization Platform")
 
 # CORS middleware for frontend
@@ -70,5 +68,3 @@ def get_route(courier_id: str):
 def root():
     """Health check endpoint."""
     return {"message": "Multi-Depot Delivery Optimization Platform API", "status": "running"}
-
-seeder.seed_admin()

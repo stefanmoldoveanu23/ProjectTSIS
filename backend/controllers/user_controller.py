@@ -1,5 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 
+from models.courier_models import NewCourier, Courier
+from models.manager_models import NewManager, Manager
 from models.user_models import *
 from services import user_service
 import bcrypt
@@ -9,6 +11,14 @@ from utils.firestore import database
 from utils.jwt_utils import decode_user, encode_user
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+@router.post("/register/manager")
+def register_manager(manager: NewManager):
+    user_service.create_user(manager)
+
+@router.post("/register/courier")
+def register_courier(courier: NewCourier):
+    user_service.create_user(courier)
 
 @router.get("", response_model=List[User])
 def get_users():
@@ -37,5 +47,9 @@ def verify_email(code: str):
     user_service.verify_email_code(user_entry)
 
 @router.get("/authorized")
-def authorized(user: Annotated[User, Depends(decode_user(User))]):
+def authorized(user: Annotated[User, Depends(decode_user([User, Courier, Manager]))]):
     return user
+
+@router.get("/courier_auth")
+def courier_auth(courier: Annotated[Courier, Depends(decode_user(Courier))]):
+    return courier

@@ -261,7 +261,7 @@ def main():
     print("    - Cross-warehouse: Home → Deliveries → Other Warehouse(s) → Deliveries → Home")
     
     print("\n🚀 Next steps:")
-    print("  1. Run optimization: POST http://localhost:8000/api/optimize")
+    print("  1. Run optimization: POST http://localhost:8000/optimizer")
     print("  2. View routes in the frontend")
     print("  3. Verify cross-warehouse couriers have ORANGE warehouse pickup markers")
     print("\n")

@@ -221,7 +221,7 @@ def main():
     print(f"  - {len(package_ids)} packages")
     print("\nYou can now:")
     print("  1. Start the backend: uvicorn main:app --reload")
-    print("  2. Call POST /api/optimize to generate routes")
+    print("  2. Call POST /optimizer to generate routes")
     print("  3. View routes in the frontend")
     print()
 

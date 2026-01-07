@@ -133,8 +133,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = async (data: RegisterData) => {
     const endpoint = data.userType === 'courier' 
-      ? '/users/courier' 
-      : '/users/manager';
+      ? '/couriers'
+      : '/managers';
 
     const payload = data.userType === 'courier'
       ? {

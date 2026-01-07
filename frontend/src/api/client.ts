@@ -23,17 +23,17 @@ const apiClient = axios.create({
 // Warehouse API
 export const warehouseApi = {
 	create: async (data: WarehouseCreate): Promise<Warehouse> => {
-		const response = await apiClient.post("/api/warehouses", data);
+		const response = await apiClient.post("/warehouses", data);
 		return response.data;
 	},
 
 	list: async (): Promise<Warehouse[]> => {
-		const response = await apiClient.get("/api/warehouses");
+		const response = await apiClient.get("/warehouses");
 		return response.data;
 	},
 
 	get: async (id: string): Promise<Warehouse> => {
-		const response = await apiClient.get(`/api/warehouses/${id}`);
+		const response = await apiClient.get(`/warehouses/${id}`);
 		return response.data;
 	},
 };
@@ -41,7 +41,7 @@ export const warehouseApi = {
 // Package API
 export const packageApi = {
 	create: async (data: PackageCreate): Promise<Package> => {
-		const response = await apiClient.post("/api/packages", data);
+		const response = await apiClient.post("/packages", data);
 		return response.data;
 	},
 
@@ -49,7 +49,7 @@ export const packageApi = {
 		status?: string;
 		warehouse_id?: string;
 	}): Promise<Package[]> => {
-		const response = await apiClient.get("/api/packages", {
+		const response = await apiClient.get("/packages", {
 			params: filters,
 		});
 		return response.data;
@@ -59,12 +59,12 @@ export const packageApi = {
 		id: string,
 		data: { status?: string; assigned_courier_id?: string }
 	): Promise<Package> => {
-		const response = await apiClient.patch(`/api/packages/${id}`, data);
+		const response = await apiClient.patch(`/packages/${id}`, data);
 		return response.data;
 	},
 
 	delete: async (id: string): Promise<void> => {
-		await apiClient.delete(`/api/packages/${id}`);
+		await apiClient.delete(`/packages/${id}`);
 	},
 };
 

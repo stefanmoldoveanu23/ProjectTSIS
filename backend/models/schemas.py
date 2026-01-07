@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
 from enum import Enum
@@ -10,61 +10,9 @@ class Location(BaseModel):
     address: Optional[str] = None
 
 
-class PackageStatus(str, Enum):
-    PENDING = "pending"
-    ASSIGNED = "assigned"
-    IN_TRANSIT = "in_transit"
-    DELIVERED = "delivered"
-
-
-class CourierStatus(str, Enum):
-    AVAILABLE = "available"
-    BUSY = "busy"
-
-
-class VehicleType(str, Enum):
-    MOTORCYCLE = "motorcycle"
-    CAR = "car"
-    VAN = "van"
-
-
 class WaypointType(str, Enum):
     WAREHOUSE = "warehouse"
     DELIVERY = "delivery"
-
-
-# Request/Response Models
-class WarehouseCreate(BaseModel):
-    name: str
-    location: Location
-
-
-class WarehouseResponse(BaseModel):
-    id: str
-    name: str
-    location: Location
-    created_at: Optional[datetime] = None
-
-
-class PackageCreate(BaseModel):
-    warehouse_id: str
-    destination: Location
-    weight: float = Field(gt=0, description="Weight in kg")
-
-
-class PackageUpdate(BaseModel):
-    status: Optional[PackageStatus] = None
-    assigned_courier_id: Optional[str] = None
-
-
-class PackageResponse(BaseModel):
-    id: str
-    warehouse_id: str
-    destination: Location
-    weight: float
-    status: PackageStatus
-    assigned_courier_id: Optional[str] = None
-    created_at: Optional[datetime] = None
 
 
 class Waypoint(BaseModel):

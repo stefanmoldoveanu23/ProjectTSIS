@@ -1,21 +1,23 @@
 import time
 import logging
-from typing import List, Dict, Tuple
+from typing import List, Dict
 from datetime import datetime
+
 from utils.firestore import database
 
 logger = logging.getLogger(__name__)
 from models.schemas import (
-    PackageResponse, RouteResponse,
-    OptimizationResult, OptimizationMetrics, Waypoint,
-    WaypointType, Location, PackageStatus, CourierStatus,
-    ComparisonResult
+    RouteResponse, OptimizationResult, OptimizationMetrics, Waypoint,
+    WaypointType, Location, ComparisonResult
 )
 from optimizer.assignment import assign_packages_to_couriers
 from optimizer.planner import get_shortest_path
 from utils.distance import calculate_route_distance
 
 from models.courier_models import Courier
+from models.package_models import Package, PackageStatus, PackageUpdate
+from models.warehouse_models import Warehouse
+from services import courier_service, package_service, warehouse_service
 
 # Try to use realistic distances, fall back to Haversine if OSMnx unavailable
 try:
@@ -37,16 +39,16 @@ def optimize_routes(mode: str = "optimized") -> OptimizationResult:
         OptimizationResult with routes and metrics
     """
     # Fetch data from Firestore
-    packages = _fetch_pending_packages()
-    couriers = _fetch_available_couriers()
-    warehouses = _fetch_warehouses()
+    packages = package_service.get_packages_by_status(PackageStatus.PENDING)
+    couriers = courier_service.get_available_couriers()
+    warehouses = warehouse_service.get_warehouses()
     
     # Run optimization and save to database
     return _optimize_routes_internal(packages, couriers, warehouses, mode=mode, save_to_db=True)
 
 
 def _optimize_routes_internal(
-    packages: List[PackageResponse],
+    packages: List[Package],
     couriers: List[Courier],
     warehouses: List[any],
     mode: str = "optimized",
@@ -113,7 +115,7 @@ def _optimize_routes_internal(
                 
                 # Update package statuses
                 for pkg_id in package_ids:
-                    _update_package_status(pkg_id, PackageStatus.ASSIGNED, courier_id)
+                    package_service.update_package(pkg_id, PackageUpdate(status=PackageStatus.ASSIGNED, assigned_courier_id=courier_id))
     
     # 3. Calculate metrics
     packages_per_courier = {courier_id: len(pkg_ids) for courier_id, pkg_ids in assignment.items()}
@@ -139,9 +141,9 @@ def compare_algorithms() -> ComparisonResult:
     Does NOT modify database - runs comparison in memory only.
     """
     # Fetch data once
-    packages = _fetch_pending_packages()
-    couriers = _fetch_available_couriers()
-    warehouses = _fetch_warehouses()
+    packages = package_service.get_packages_by_status(PackageStatus.PENDING)
+    couriers = courier_service.get_available_couriers()
+    warehouses = warehouse_service.get_warehouses()
     
     # Run both algorithms without saving to database
     naive_result = _optimize_routes_internal(packages, couriers, warehouses, mode="naive", save_to_db=False)
@@ -155,9 +157,9 @@ def compare_algorithms() -> ComparisonResult:
 
 def _build_route_for_courier(
     courier: Courier,
-    packages: List[PackageResponse],
-    warehouses_dict: Dict[str, any]
-) -> RouteResponse:
+    packages: List[Package],
+    warehouses_dict: Dict[str, Warehouse]
+) -> RouteResponse | None:
     """
     Build optimized route for a courier with assigned packages.
     Handles both single-warehouse and cross-warehouse couriers.
@@ -179,14 +181,13 @@ def _build_route_for_courier(
         return _build_cross_warehouse_route(courier, packages, warehouses_dict, home_warehouse)
     else:
         # Build simple route from single warehouse
-        return _build_single_depot_route(courier, packages, warehouses_dict, home_warehouse)
+        return _build_single_depot_route(courier, packages, home_warehouse)
 
 
 def _build_single_depot_route(
     courier: Courier,
-    packages: List[PackageResponse],
-    warehouses_dict: Dict[str, any],
-    home_warehouse: any
+    packages: List[Package],
+    home_warehouse: Warehouse
 ) -> RouteResponse:
     """
     Build route starting from single warehouse with only deliveries.
@@ -255,16 +256,16 @@ def _build_single_depot_route(
 
 def _build_cross_warehouse_route(
     courier: Courier,
-    packages: List[PackageResponse],
-    warehouses_dict: Dict[str, any],
-    home_warehouse: any
+    packages: List[Package],
+    warehouses_dict: Dict[str, Warehouse],
+    home_warehouse: Warehouse
 ) -> RouteResponse:
     """
     Build route for cross-warehouse courier with packages from multiple warehouses.
     Route includes warehouse stops to pick up packages.
     """
     # Group packages by warehouse
-    packages_by_warehouse: Dict[str, List[PackageResponse]] = {}
+    packages_by_warehouse: Dict[str, List[Package]] = {}
     for pkg in packages:
         if pkg.warehouse_id not in packages_by_warehouse:
             packages_by_warehouse[pkg.warehouse_id] = []
@@ -356,56 +357,6 @@ def _build_cross_warehouse_route(
     return route
 
 
-def _fetch_pending_packages() -> List[PackageResponse]:
-    """Fetch all pending packages from Firestore."""
-    packages = []
-    docs = database.collection("packages").where("status", "==", "pending").stream()
-    
-    for doc in docs:
-        data = doc.to_dict()
-        packages.append(PackageResponse(
-            id=doc.id,
-            warehouse_id=data.get("warehouse_id"),
-            destination=Location(**data.get("destination")),
-            weight=data.get("weight"),
-            status=PackageStatus(data.get("status")),
-            assigned_courier_id=data.get("assigned_courier_id"),
-            created_at=data.get("created_at")
-        ))
-    
-    return packages
-
-
-def _fetch_available_couriers() -> List[Courier]:
-    """Fetch all available couriers from Firestore."""
-    couriers = []
-    docs = database.collection("couriers").where("status", "==", "available").stream()
-    
-    for doc in docs:
-        data = doc.to_dict()
-        current_loc = data.get("current_location")
-        
-        couriers.append(Courier.from_document(data))
-    
-    return couriers
-
-
-def _fetch_warehouses() -> List[any]:
-    """Fetch all warehouses from Firestore."""
-    warehouses = []
-    docs = database.collection("warehouses").stream()
-    
-    for doc in docs:
-        data = doc.to_dict()
-        warehouses.append(type('Warehouse', (), {
-            'id': doc.id,
-            'name': data.get("name"),
-            'location': Location(**data.get("location"))
-        })())
-    
-    return warehouses
-
-
 def _save_route(route: RouteResponse):
     """Save route to Firestore."""
     route_data = {
@@ -419,16 +370,7 @@ def _save_route(route: RouteResponse):
     database.collection("routes").document(route.id).set(route_data)
 
 
-def _update_package_status(package_id: str, status: PackageStatus, courier_id: str = None):
-    """Update package status in Firestore."""
-    update_data = {"status": status.value}
-    if courier_id:
-        update_data["assigned_courier_id"] = courier_id
-    
-    database.collection("packages").document(package_id).update(update_data)
-
-
-def get_courier_route(courier_id: str) -> RouteResponse:
+def get_courier_route(courier_id: str) -> RouteResponse | None:
     """Get the current route for a courier."""
     # Get most recent route for this courier
     docs = (database.collection("routes")
